@@ -27,43 +27,112 @@ function rowToDoc(coll: string, row: Row): Doc {
 }
 
 const SELECT: Record<string, string> = {
+  app_settings: "id,doc",
   renewals: "id,doc",
   decisions: "renewal_id,doc",
   officers: "id,name,role,title,email,is_sample,doc",
 };
-const KEY: Record<string, string> = { renewals: "id", decisions: "renewal_id", officers: "id" };
+const KEY: Record<string, string> = { renewals: "id", decisions: "renewal_id", officers: "id", app_settings: "id" };
 
 export function installClaudeShim(sb: SupabaseClient, me: Me) {
-  const cache: Record<string, Map<string, Doc>> = { renewals: new Map(), decisions: new Map(), officers: new Map() };
+  const cache: Record<string, Map<string, Doc>> = { renewals: new Map(), decisions: new Map(), officers: new Map(), app_settings: new Map() };
   const w = window as any;
 
-  async function load(coll: string) {
-    const { data, error } = await sb.from(coll).select(SELECT[coll]).limit(1000);
-    if (error) throw Object.assign(new Error(error.message), { code: error.code || "db_error" });
-    const m = new Map<string, Doc>();
-    (data as unknown as Row[]).forEach((r) => m.set(String(r[KEY[coll]]), rowToDoc(coll, r)));
-    cache[coll] = m;
-    return m;
+  const PAGE = 1000;
+  const store: Record<string, { rows: Map<string, Doc>; seen: string; subs: Set<() => void>; started: boolean; ready: boolean }> = {};
+
+  // Pull rows in pages. After the first load only rows changed since the last pull are fetched,
+  // so cost stays proportional to the changes, not to the size of the table.
+  async function pull(coll: string, full: boolean) {
+    const st = store[coll];
+    let from = 0;
+    for (;;) {
+      let q = sb.from(coll).select(SELECT[coll] + ",updated_at");
+      if (!full && st.seen) q = q.gt("updated_at", st.seen);
+      const { data, error } = await q.order("updated_at", { ascending: true }).order(KEY[coll], { ascending: true }).range(from, from + PAGE - 1);
+      if (error) throw Object.assign(new Error(error.message), { code: error.code || "db_error" });
+      const rows = (data || []) as unknown as Row[];
+      rows.forEach((r) => {
+        st.rows.set(String(r[KEY[coll]]), rowToDoc(coll, r));
+        if (r.updated_at && String(r.updated_at) > st.seen) st.seen = String(r.updated_at);
+      });
+      if (rows.length < PAGE) break;
+      from += PAGE;
+    }
+    cache[coll] = st.rows;
+  }
+
+  // Remove rows that were deleted or became invisible (cheap: ids only)
+  async function prune(coll: string) {
+    const st = store[coll];
+    const ids = new Set<string>();
+    for (let from = 0; ; from += 5000) {
+      const { data, error } = await sb.from(coll).select(KEY[coll]).order(KEY[coll]).range(from, from + 4999);
+      if (error) return;
+      (data as unknown as Row[]).forEach((r) => ids.add(String(r[KEY[coll]])));
+      if ((data || []).length < 5000) break;
+    }
+    let changed = false;
+    [...st.rows.keys()].forEach((k) => {
+      if (!ids.has(k)) {
+        st.rows.delete(k);
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  function notify(coll: string) {
+    store[coll].subs.forEach((f) => f());
+  }
+
+  function ensure(coll: string, errCb?: (e: any) => void) {
+    if (store[coll]) return store[coll];
+    const st = (store[coll] = { rows: cache[coll], seen: "", subs: new Set<() => void>(), started: true, ready: false } as { rows: Map<string, Doc>; seen: string; subs: Set<() => void>; started: boolean; ready: boolean });
+    let busy = false;
+    const sync = async (full: boolean) => {
+      if (busy) return;
+      busy = true;
+      try {
+        await pull(coll, full);
+        st.ready = true;
+        notify(coll);
+      } catch (e) {
+        errCb && errCb(e);
+      } finally {
+        busy = false;
+      }
+    };
+    sync(true);
+    // realtime: apply the changed row directly, no refetch
+    sb.channel(`nmi-${coll}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: coll }, (p: any) => {
+        if (p.eventType === "DELETE") {
+          const k = p.old?.[KEY[coll]];
+          if (k != null && st.rows.delete(String(k))) notify(coll);
+        } else if (p.new) {
+          const r = p.new as Row;
+          st.rows.set(String(r[KEY[coll]]), rowToDoc(coll, r));
+          if (r.updated_at && String(r.updated_at) > st.seen) st.seen = String(r.updated_at);
+          notify(coll);
+        }
+      })
+      .subscribe();
+    // safety net: incremental pull each minute, reconcile deletions every 5 minutes
+    let n = 0;
+    setInterval(async () => {
+      if (document.hidden) return;
+      n++;
+      if (n % 5 === 0 && (await prune(coll))) notify(coll);
+      else await sync(false);
+    }, 60000);
+    return st;
   }
 
   function listen(table: string, run: () => void) {
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const kick = () => {
-      clearTimeout(t);
-      t = setTimeout(run, 250);
-    };
-    const ch = sb
-      .channel(`nmi-${table}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table }, kick)
-      .subscribe();
-    const poll = setInterval(() => {
-      if (!document.hidden) run();
-    }, POLL_MS);
-    return () => {
-      clearTimeout(t);
-      clearInterval(poll);
-      sb.removeChannel(ch);
-    };
+    const st = ensure(table);
+    st.subs.add(run);
+    return () => st.subs.delete(run);
   }
 
   const fail = (error: { message: string; code?: string } | null) => {
@@ -73,14 +142,16 @@ export function installClaudeShim(sb: SupabaseClient, me: Me) {
   function collection(name: string) {
     return {
       onSnapshot(cb: (s: any) => void, errCb?: (e: any) => void) {
-        const run = () =>
-          load(name)
-            .then((m) =>
-              cb({ docs: [...m.entries()].map(([id, d]) => ({ id, data: () => d })) }),
-            )
-            .catch((e) => errCb && errCb(e));
-        run();
-        return listen(name, run);
+        const st = ensure(name, errCb);
+        let t: ReturnType<typeof setTimeout> | undefined;
+        const emit = () => {
+          if (!st.ready) return;
+          clearTimeout(t);
+          t = setTimeout(() => cb({ docs: [...st.rows.entries()].map(([id, d]) => ({ id, data: () => d })) }), 60);
+        };
+        st.subs.add(emit);
+        emit();
+        return () => st.subs.delete(emit);
       },
     };
   }
@@ -149,15 +220,15 @@ export function installClaudeShim(sb: SupabaseClient, me: Me) {
     const [coll, id] = split(path);
     return {
       onSnapshot(cb: (s: any) => void, errCb?: (e: any) => void) {
-        const run = () =>
-          Promise.resolve(sb.from("app_settings").select("doc").eq("id", id).maybeSingle())
-            .then(({ data, error }) => {
-              if (error) throw error;
-              cb({ exists: !!data, data: () => data?.doc ?? null });
-            })
-            .catch((e) => errCb && errCb(e));
-        run();
-        return listen("app_settings", run);
+        const st = ensure("app_settings", errCb);
+        const emit = () => {
+          if (!st.ready) return;
+          const d = st.rows.get(id);
+          cb({ exists: !!d, data: () => d ?? null });
+        };
+        st.subs.add(emit);
+        emit();
+        return () => st.subs.delete(emit);
       },
       async set(data: Doc) {
         if (coll === "renewals") return writeRenewal(id, data);
@@ -172,8 +243,9 @@ export function installClaudeShim(sb: SupabaseClient, me: Me) {
       async delete() {
         if (coll === "renewals") {
           // the database cascades to decisions and the email log
-          const { error } = await sb.from("renewals").delete().eq("id", id);
+          const { data: gone, error } = await sb.from("renewals").delete().eq("id", id).select("id");
           fail(error);
+          if (!gone?.length) throw Object.assign(new Error("You are not allowed to delete this renewal."), { code: "denied" });
           cache.renewals.delete(id);
         } else if (coll === "decisions") {
           const { error } = await sb.from("decisions").delete().eq("renewal_id", id);

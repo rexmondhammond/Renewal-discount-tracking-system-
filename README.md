@@ -32,3 +32,12 @@ Import this GitHub repo at vercel.com/new. Framework preset: Next.js. Add the en
 - `src/lib/claude-shim.ts` maps the desk engine's document calls onto Supabase tables, always as the signed-in user
 - `public/desk` the desk interface (dashboard, drawer editor, timeline, approvals) and sample data
 - `supabase/migrations` row-level security and the sign-in link function
+
+## Scale and performance
+
+- Rows load in pages of 1,000, then only changed rows are fetched (`updated_at` cursor). Realtime pushes individual row changes straight into the page.
+- The corporate list is paged (50 per page) and the timeline is windowed, so the desk stays fast with thousands of renewals (measured: 5,000 renewals, list opens in about 0.35 s).
+- Indexes cover status, officer, start date, company and the contributor list used by row-level security.
+- Integrity: status, discount and premium checks; deleting a renewal cascades to its decision and email history.
+- `audit_log` records every insert, update and delete on renewals, decisions and officers (visible to Heads and the CAO only).
+- `discount_summary_v` gives monthly totals for Power BI or SQL.

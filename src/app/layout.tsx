@@ -3,7 +3,8 @@ import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = {
   title: "Renewal discount desk · Nationwide Medical Insurance",
   description: "Corporate renewal discount tracking, rationale and approvals for Nationwide Medical Insurance actuaries.",
-  icons: { icon: "/brand/mark.png" },
+  icons: { icon: "/brand/mark.png", apple: "/brand/icon-192.png" },
+  manifest: "/manifest.webmanifest",
 };
 export const viewport: Viewport = { themeColor: "#04391F", viewportFit: "cover" };
 

@@ -44,7 +44,7 @@ create policy renewals_update on public.renewals for update to authenticated
   with check (private.nmi_can_see(prepared_by, doc));
 create policy renewals_delete on public.renewals for delete to authenticated
   using (private.nmi_role() in ('head','cao')
-    or (private.nmi_role() = 'officer' and prepared_by = private.nmi_officer_id() and status = 'draft'));
+    or (private.nmi_role() = 'officer' and prepared_by = private.nmi_officer_id() and status in ('draft','returned')));
 
 -- Decisions and email history follow the renewal's visibility; only Heads and the CAO write decisions
 drop policy if exists decisions_read on public.decisions;
