@@ -43,3 +43,10 @@ Import this GitHub repo at vercel.com/new. Framework preset: Next.js. Add the en
 - Integrity: status, discount and premium checks; deleting a renewal cascades to its decision and email history.
 - `audit_log` records every insert, update and delete on renewals, decisions and officers (visible to Heads and the CAO only).
 - `discount_summary_v` gives monthly totals for Power BI or SQL.
+
+## Rationale factors
+
+Officers can cite any number of factors, each with evidence and its share of the discount: loss ratio; morbidity, cost, attendance and
+consumption statistics; claim severity, frequency and trend; membership demographics; benefit design; provider network and utilisation;
+client relationship, retention, growth, broker negotiation, market dynamics, competitor analysis, regulatory guidance and other.
+Each renewal can also record the client's discount request (rate asked, who asked, date, reasons) so the granted rate is compared with it.
