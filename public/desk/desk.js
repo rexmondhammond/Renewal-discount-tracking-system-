@@ -9,7 +9,8 @@ const CATS=[["P","P"],["D1","P+1D"],["D2","P+2D"],["D3","P+3D"],["D4","P+4D"],["
 const STAT={draft:"Draft",submitted:"With Actuarial Head",escalated:"With CAO",approved:"Approved",rejected:"Rejected",returned:"Returned"};
 const REASONS=[["loss_ratio","Loss ratio"],["claim_sev","Claim severity"],["claim_freq","Claim frequency"],["claim_trend","Claim trend"],["demographics","Membership demographics"],["benefit","Benefit design changes"],["relationship","Client relationship"],["market","Market dynamics"],["competitor","Competitor analysis"],["retention","Retention risk"],["growth","Growth / cross-sell"],["network","Provider network & utilisation"],["broker","Broker negotiation"],["regulatory","Regulatory / pricing guidance"],["other","Other"]];
 const RNAME=Object.fromEntries(REASONS);
-const ROLE={officer:"Actuarial Officer",head:"Actuarial Head",cao:"Chief Actuarial Officer"};
+const ROLE={officer:"Actuarial Officer",head:"Actuarial Head",cao:"Chief Actuarial Officer",admin:"System Administrator"};
+const isAdmin=()=>(window.__nmiUser||{}).role==="admin";
 const DEF={headMax:10,cap:30,lrT:75,logo:"",sb:{project:"gncepzwzhahddnufwidz",on:false,auto:true}};
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const AVC=["var(--brand)","#1D68BF","#B26A00","#5B3FD0","#B4437A","#0F8F8A"];
@@ -54,7 +55,7 @@ let db=null,assetsApi=null,dlApi=null,sampleApi=null,rafId=0;
 const cfg=()=>Object.assign({},DEF,S.cfg||{});
 const nameOf=id=>{const o=S.of.get(id);return o?o.name:(id&&id===S.me.id&&S.me.name?S.me.name:"Unknown officer")};
 const prof=()=>S.of.get(S.me.id)||null;
-const roleOf=t=>/Chief/.test(t)?"cao":/Head/.test(t)?"head":"officer";
+const roleOf=t=>/Administrator/.test(t)?"admin":/Chief/.test(t)?"cao":/Head/.test(t)?"head":"officer";
 function applyVis(){S.rn=S.rnAll}
 const canWrite=()=>S.me.write!==false&&!!S.me.id;
 const canDecide=()=>{const p=prof();return !!(S.me.canEdit&&p&&(p.role==="head"||p.role==="cao"))};
@@ -115,10 +116,11 @@ function brandHTML(){
   if(logo)return '<img class="lg" src="/_blob/'+esc(logo)+'" alt="Nationwide Medical Insurance"><img class="logo-mark" src="/_blob/'+esc(logo)+'" alt="" style="object-fit:cover;object-position:left">';
   return '<img class="lg" src="/brand/logo.png" alt="Nationwide Medical Insurance"><img class="logo-mark" src="/brand/mark.png" alt="">';
 }
-const NAV=[["Analyse",[["dash","Overview","dash"],["time","Timeline","time"]]],["Renewals",[["corp","Corporate","corp"]]],["Workflow",[["appr","Approvals","appr"],["act","Activity","act"]]],["Organisation",[["team","Team & settings","team"]]]];
+const NAV=[["Analyse",[["dash","Overview","dash"],["time","Timeline","time"]]],["Renewals",[["corp","Corporate","corp"]]],["Workflow",[["appr","Approvals","appr"],["act","Activity","act"]]],["Organisation",[["team","Team & settings","team"],["audit","Audit log","act"]]]];
 const SV=[["due30","Due in 30 days",{flag:"due30"}],["over","Needs CAO approval",{flag:"over"}],["lrhigh","Loss ratio above target",{flag:"lrhigh"}],["thin","Thin rationale",{flag:"thin"}],["mine","My renewals",{of:"@me"}],["ret","Returned to me",{st:"returned",of:"@me"}]];
 const SVBASE={seg:"corp",plan:"",st:"",of:"",win:"",band:"",lrb:"",rf:"",q:"",flag:""};
 const svF=o=>Object.assign({},SVBASE,o,o.of==="@me"?{of:S.me.id}:{});
+const navFor=()=>NAV.map(g=>[g[0],g[1].filter(n=>n[0]!=="audit"||["admin","head","cao"].includes((window.__nmiUser||{}).role))]);
 function sideHTML(){
   const rows=allRows("").filter(x=>x.r.kind==="corp"),pe=rows.filter(pend).length,p=prof();
   const cnt=o=>rows.filter(x=>passes(x,svF(o))).length;
@@ -126,7 +128,7 @@ function sideHTML(){
   const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);
   return '<div class="brand">'+brandHTML()+'</div>'+
    '<button class="sbtn find" data-a="pal" aria-label="Search or jump to">'+'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="lbl">Search or jump to</span><kbd>Ctrl K</kbd></button>'+
-   NAV.map(g=>'<div class="ng">'+g[0]+'</div>'+g[1].map(n=>'<button class="nav" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+' title="'+n[1]+'">'+ic(n[2])+'<span class="grow">'+n[1]+'</span>'+(n[0]==="appr"&&pe?'<span class="badge">'+pe+'</span>':'')+'</button>').join("")).join("")
+   navFor().map(g=>'<div class="ng">'+g[0]+'</div>'+g[1].map(n=>'<button class="nav" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+' title="'+n[1]+'">'+ic(n[2])+'<span class="grow">'+n[1]+'</span>'+(n[0]==="appr"&&pe?'<span class="badge">'+pe+'</span>':'')+'</button>').join("")).join("")
    .replace('<div class="ng">Workflow</div>','<div class="ng vwx">Smart views</div>'+SV.map(v=>{const c=cnt(v[2]);return'<button class="vw vwx" data-a="sv" data-v="'+v[0]+'" data-k="'+v[0]+'" aria-current="'+(S.view==="corp"&&S.sv===v[0])+'"><i class="vd"></i><span class="grow">'+v[1]+'</span><span class="vc'+(c?'':' z')+'">'+c+'</span></button>'}).join("")+'<div class="ng">Workflow</div>')+
    '<div class="sgrow"></div>'+
    (up.length?'<div class="upnx"><div class="ng" style="padding-top:6px">Next renewals</div><div style="display:grid;gap:5px">'+up.map(x=>'<button class="upn" data-open="'+esc(x.r.id)+'"><span class="t"><b>'+esc(x.r.name)+'</b><small>'+fd(x.r.start)+' · '+esc(STAT[x.st])+'</small></span><span class="dch'+(x.days<=30?' soon':'')+'">'+(x.days===0?'today':x.days+' d')+'</span></button>').join("")+'</div></div>':'')+
@@ -426,15 +428,29 @@ function activityHTML(){
   return'<div class="ttl"><div><h1>Activity</h1><p>Who changed which discount, and when. Every save, submission and decision is logged on the renewal.</p></div><label class="fld" style="min-width:200px">Officer<select data-f="of"><option value="">Everyone</option>'+[...S.of.entries()].map(a=>'<option value="'+esc(a[0])+'"'+(o===a[0]?' selected':'')+'>'+esc(a[1].name)+'</option>').join("")+'</select></label></div>'+
   '<div class="card"><div class="tl">'+(list.length?list.map(e=>'<div>'+avatar(e.by)+'<span><b>'+esc(nameOf(e.by))+'</b> '+esc((e.act||"").toLowerCase())+' · <a href="#" data-open="'+esc(e.r.id)+'" style="color:var(--brand);font-weight:700">'+esc(e.r.name)+'</a>'+(e.d?'<br><span style="color:var(--ink2)">'+esc(e.d)+'</span>':'')+'<br><small>'+ago(e.at)+'</small></span></div>').join(""):'<p class="sub">Nothing logged yet.</p>')+'</div></div>';
 }
+function auditSummary(e){const o=e.old_row||{},n=e.new_row||{},d=[];
+  if(e.table_name==="renewals"){if(e.action==="INSERT")d.push("Created renewal for "+(n.company||""));else if(e.action==="DELETE")d.push("Deleted renewal for "+(o.company||""));else{if(o.status!==n.status)d.push("Status "+o.status+" to "+n.status);if(o.discount_pct!==n.discount_pct)d.push("Discount "+(o.discount_pct==null?"–":o.discount_pct+"%")+" to "+(n.discount_pct==null?"–":n.discount_pct+"%"));if(o.prepared_by!==n.prepared_by)d.push("Reassigned to "+nameOf(n.prepared_by));if(!d.length)d.push("Edited renewal")}}
+  else if(e.table_name==="decisions"){d.push((e.action==="DELETE"?"Removed decision ":"Decision: ")+((n.outcome||o.outcome)||""))}
+  else{if(e.action==="INSERT")d.push("Added "+(n.name||"")+" as "+(ROLE[n.role]||n.role));else if(e.action==="DELETE")d.push("Removed "+(o.name||""));else{if(o.role!==n.role)d.push((n.name||"")+": role "+(ROLE[o.role]||o.role)+" to "+(ROLE[n.role]||n.role));if(o.active!==n.active)d.push((n.name||"")+(n.active===false?" deactivated":" reactivated"));if(o.auth_uid!==n.auth_uid&&n.auth_uid)d.push((n.name||"")+" signed in for the first time");if(!d.length)d.push("Profile updated: "+(n.name||""))}}
+  return d.join("; ")}
+function auditHTML(){
+  const ok=["admin","head","cao"].includes((window.__nmiUser||{}).role);
+  const head='<div class="ttl"><div><h1>Audit log</h1><p>Every addition, change and deletion, with who did it. The latest 200 entries.</p></div><div class="row"><button class="btn" data-a="auditrefresh">Refresh</button></div></div>';
+  if(!ok)return head+'<div class="card empty"><h3>Not available</h3><p>The audit log is for the administrator, Actuarial Heads and the CAO.</p></div>';
+  if(!S.audit||!S.auditAt||Date.now()-S.auditAt>20000){if(!S.auditBusy){S.auditBusy=true;Promise.resolve(window.__nmi.sb.from("audit_log").select("at,actor_officer,table_name,row_id,action,old_row,new_row").order("at",{ascending:false}).limit(200)).then(r=>{S.auditBusy=false;S.audit=r.data||[];S.auditErr=r.error?r.error.message:"";S.auditAt=Date.now();if(S.view==="audit")render()}).catch(()=>{S.auditBusy=false;S.auditErr="Could not load the audit log.";S.auditAt=Date.now();if(S.view==="audit")render()})}}
+  if(!S.audit)return head+'<div class="skel"></div>';
+  if(S.auditErr)return head+'<div class="card empty"><h3>Could not load</h3><p>'+esc(S.auditErr)+'</p></div>';
+  if(!S.audit.length)return head+'<div class="card empty"><h3>Nothing recorded yet</h3></div>';
+  return head+'<div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Record</th><th>What happened</th></tr></thead><tbody>'+S.audit.map(e=>'<tr style="cursor:default"><td style="white-space:nowrap">'+ago(e.at)+'<br><span class="mono">'+esc(String(e.at).slice(0,16).replace("T"," "))+'</span></td><td>'+(e.actor_officer?'<div class="own">'+avatar(e.actor_officer,"sm")+'<b>'+esc(nameOf(e.actor_officer))+'</b></div>':'<span class="mono">system</span>')+'</td><td><span class="mono">'+esc(e.table_name)+' · '+esc(e.row_id||"")+'</span></td><td>'+esc(auditSummary(e))+'</td></tr>').join("")+'</tbody></table></div>'}
 function teamHTML(){
   const C=cfg(),rows=allRows(""),m={};S.of.forEach((o,id)=>m[id]={o,n:0,dv:0,ap:0,pe:0,dec:0,last:""});
   rows.forEach(x=>{const a=m[x.r.by];if(!a)return;a.n++;a.dv+=x.s.dv;if(x.st==="approved")a.ap++;if(pend(x))a.pe++;if(x.r.updatedAt>a.last)a.last=x.r.updatedAt});
   S.dc.forEach(d=>{if(m[d.by]){m[d.by].dec++;if(d.at>m[d.by].last)m[d.by].last=d.at}});
   const ed=S.me.canEdit,hasSample=[...S.rn.values()].some(r=>r.sample)||[...S.of.values()].some(o=>o.sample);
-  const pcard=id=>{const a=m[id],o=a.o;const ctl=(ed&&id!==S.me.id)?'<div class="row" style="margin-top:8px"><select data-a="noop" onchange="this.nextElementSibling.dataset.role=this.value;this.nextElementSibling.click()" aria-label="Change role"><option value="">Change role…</option>'+['officer','head','cao'].filter(x=>x!==o.role).map(x=>'<option value="'+x+'">'+ROLE[x]+'</option>').join('')+'</select><button hidden data-a="setrole" data-id="'+esc(id)+'"></button><button class="btn sm dng" data-a="rmofficer" data-id="'+esc(id)+'">Remove</button></div>':'';return'<div class="card pcard"><div class="row" style="flex-wrap:nowrap">'+avatar(id,"lg")+'<div><b style="font-size:15px">'+esc(o.name)+(id===S.me.id?' (you)':'')+'</b><div class="sub" style="margin:0">'+esc(o.title||ROLE[o.role])+(o.sample?' · sample':'')+'</div></div></div><div class="kv"><div><small>'+(o.role==="officer"?'Prepared':'Decisions')+'</small><b>'+(o.role==="officer"?a.n:a.dec)+'</b></div><div><small>Discount value</small><b>'+ghc(a.dv)+'</b></div><div><small>Pending</small><b>'+a.pe+'</b></div></div><small style="color:var(--ink3)">Last active '+(a.last?ago(a.last):'–')+'</small>'+ctl+'</div>'};
+  const pcard=id=>{const a=m[id],o=a.o;const ctl=(isAdmin()&&id!==S.me.id)?'<div class="row" style="margin-top:8px"><select data-a="noop" onchange="this.nextElementSibling.dataset.role=this.value;this.nextElementSibling.click()" aria-label="Change role"><option value="">Change role…</option>'+['officer','head','cao','admin'].filter(x=>x!==o.role).map(x=>'<option value="'+x+'">'+ROLE[x]+'</option>').join('')+'</select><button hidden data-a="setrole" data-id="'+esc(id)+'"></button><button class="btn sm" data-a="setactive" data-id="'+esc(id)+'" data-v="'+(o.active===false?1:0)+'">'+(o.active===false?'Activate':'Deactivate')+'</button><button class="btn sm dng" data-a="rmofficer" data-id="'+esc(id)+'">Remove</button></div>':'';return'<div class="card pcard"><div class="row" style="flex-wrap:nowrap">'+avatar(id,"lg")+'<div><b style="font-size:15px">'+esc(o.name)+(id===S.me.id?' (you)':'')+'</b><div class="sub" style="margin:0">'+esc(o.title||ROLE[o.role])+(o.sample?' · sample':'')+(o.active===false?' · <b style="color:var(--crit)">Inactive</b>':'')+'</div></div></div><div class="kv"><div><small>'+(o.role==="officer"?'Prepared':'Decisions')+'</small><b>'+(o.role==="officer"?a.n:a.dec)+'</b></div><div><small>Discount value</small><b>'+ghc(a.dv)+'</b></div><div><small>Pending</small><b>'+a.pe+'</b></div></div><small style="color:var(--ink3)">Last active '+(a.last?ago(a.last):'–')+'</small>'+ctl+'</div>'};
   const tier=(role,t,sub)=>{const ids=Object.keys(m).filter(id=>(m[id].o.role||"officer")===role).sort((a,b)=>m[b].dv-m[a].dv);return'<div class="tier"><h3>'+t+' <span style="text-transform:none;letter-spacing:0;font-weight:600">· '+sub+'</span></h3>'+(ids.length?'<div class="cards">'+ids.map(pcard).join("")+'</div>':'<p class="sub">Nobody has this role yet.</p>')+'</div>'};
   return'<div class="ttl"><div><h1>Team & settings</h1><p>Officers prepare discounts, the Actuarial Head approves them, and the Chief Actuarial Officer has the final say.</p></div></div>'+
-  tier("cao","Chief Actuarial Officer","final authority, advises on escalations")+'<div class="arrow">▲ reports to</div>'+tier("head","Actuarial Head","approves up to "+C.headMax+"%, escalates for advice")+'<div class="arrow">▲ report to</div>'+tier("officer","Actuarial Officers","prepare and propose discounts")+
+  tier("admin","System Administrator","manages users, roles and settings")+tier("cao","Chief Actuarial Officer","final authority, advises on escalations")+'<div class="arrow">▲ reports to</div>'+tier("head","Actuarial Head","approves up to "+C.headMax+"%, escalates for advice")+'<div class="arrow">▲ report to</div>'+tier("officer","Actuarial Officers","prepare and propose discounts")+
   '<div class="grid2"><div class="card"><h3>Approval authority</h3><p class="sub">Plan rates above the Head\'s limit go to the CAO. The target loss ratio drives the flags and the chart reference line.</p>'+(ed?'':'<p class="msg" style="margin-top:8px">Only Editors can change these settings.</p>')+
   '<div class="fg" style="margin:12px 0"><label class="fld">Head authority up to %<input id="s-m" type="number" step="0.5" value="'+C.headMax+'"'+(ed?'':' disabled')+'></label><label class="fld">Maximum discount %<input id="s-c" type="number" step="0.5" value="'+C.cap+'"'+(ed?'':' disabled')+'></label><label class="fld">Target loss ratio %<input id="s-l" type="number" step="1" value="'+C.lrT+'"'+(ed?'':' disabled')+'></label></div>'+
   (ed?'<div class="row"><button class="btn pri" data-a="savecfg">Save settings</button><span class="msg" id="cfgmsg"></span></div>':'')+
@@ -442,7 +458,7 @@ function teamHTML(){
   sbCard()+
   '<div class="card"><h3>Branding and data</h3><p class="sub">The Nationwide logo is served from the brand folder of the app. To change it, replace public/brand/logo.png and public/brand/mark.png in the GitHub repo.</p><div class="row" style="margin:12px 0">'+
   (ed&&assetsApi?'<label class="btn">Upload logo<input id="logo" type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden></label>'+(C.logo?'<button class="btn" data-a="nologo">Remove logo</button>':''):'<span class="sub">Logo files live in the repo under public/brand.</span>')+'</div>'+
-  (!hasSample&&ed&&!S.rn.size?'<h3 style="margin-top:18px">Sample data</h3><p class="sub">Load 16 sample corporate renewals, decisions and officers to explore the desk. Remove them any time.</p><div class="row" style="margin-top:8px"><button class="btn" data-a="loadsample">Load sample data</button></div>':'')+(hasSample&&ed?'<h3 style="margin-top:18px">Sample data</h3><p class="sub">Renewals and officers marked sample were added so the dashboard has something to show. Remove them before you go live.</p><div class="row" style="margin-top:8px"><button class="btn dng" data-a="rmsample">Remove sample data</button></div>':'')+'</div></div>';
+  (!hasSample&&isAdmin()&&!S.rn.size?'<h3 style="margin-top:18px">Sample data</h3><p class="sub">Load 16 sample corporate renewals, decisions and officers to explore the desk. Remove them any time.</p><div class="row" style="margin-top:8px"><button class="btn" data-a="loadsample">Load sample data</button></div>':'')+(hasSample&&isAdmin()?'<h3 style="margin-top:18px">Sample data</h3><p class="sub">Renewals and officers marked sample were added so the dashboard has something to show. Remove them before you go live.</p><div class="row" style="margin-top:8px"><button class="btn dng" data-a="rmsample">Remove sample data</button></div>':'')+'</div></div>';
 }
 
 /* ---------- drawer ---------- */
@@ -720,7 +736,7 @@ function sbDraw(){const p=$("#sbp"),t=$("#sbt");if(!p)return;p.classList.remove(
 function sbCard(){
   const u=window.__nmiUser||{},ed=S.me.canEdit,pr=prof();
   const scope=ed?"You can see every renewal, approve discounts and manage the team.":"You can see and edit only the renewals you prepared or worked on. Approvals and the team list are handled by the Actuarial Head and the CAO.";
-  const invite=ed?'<h3 style="margin-top:18px">Invite an officer</h3><p class="sub">They sign in with this exact email and are linked to this profile automatically.</p><div class="fg" style="margin:10px 0"><label class="fld">Full name<input id="iv-n" maxlength="60"></label><label class="fld">Work email<input id="iv-e" type="email" maxlength="120"></label><label class="fld">Role<select id="iv-r"><option value="officer">Actuarial Officer</option><option value="head">Actuarial Head</option><option value="cao">Chief Actuarial Officer</option></select></label></div><div class="row"><button class="btn pri" data-a="invite">Add to team</button><span class="msg" id="iv-m"></span></div>':'';
+  const invite=isAdmin()?'<h3 style="margin-top:18px">Invite a user</h3><p class="sub">They sign in with this exact email and are linked to this profile automatically.</p><div class="fg" style="margin:10px 0"><label class="fld">Full name<input id="iv-n" maxlength="60"></label><label class="fld">Work email<input id="iv-e" type="email" maxlength="120"></label><label class="fld">Role<select id="iv-r"><option value="officer">Actuarial Officer</option><option value="head">Actuarial Head</option><option value="cao">Chief Actuarial Officer</option><option value="admin">System Administrator</option></select></label></div><div class="row"><button class="btn pri" data-a="invite">Add to team</button><span class="msg" id="iv-m"></span></div>':'';
   return'<div class="card"><h3>Account and access</h3><p class="sub">Signed in as <b>'+esc(u.email||"")+'</b>'+(pr?' · '+esc(pr.title||ROLE[pr.role]||""):'')+'. Data is stored in Supabase and protected by row-level security. '+scope+'</p>'+
    '<div class="row" style="margin-top:12px"><button class="btn" data-a="signout">Sign out</button></div>'+invite+'</div>'}
 
@@ -785,7 +801,7 @@ document.addEventListener("keydown",e=>{if(e.key==="?"&&!/INPUT|TEXTAREA|SELECT/
 
 function profileDialog(first){
   const p=prof(),ed=S.me.canEdit,layer=$("#layer");
-  const titles=[["Actuarial Officer","officer"],["Senior Actuarial Officer","officer"]].concat(ed?[["Actuarial Head","head"],["Chief Actuarial Officer","cao"]]:[]);
+  const titles=[["Actuarial Officer","officer"],["Senior Actuarial Officer","officer"]].concat(ed?[["Actuarial Head","head"],["Chief Actuarial Officer","cao"]]:[]).concat(isAdmin()?[["System Administrator","admin"]]:[]);
   layer.innerHTML='<div class="dlg" role="dialog" aria-modal="true"><div class="card"><h3 style="font-size:18px">'+(first?'Welcome. Set up your profile':'Your profile')+'</h3><p class="sub">Your name is stamped on every discount you prepare, edit or decide.</p>'+
    '<label class="fld">Full name<input id="pn" value="'+esc(p?p.name:S.me.name)+'" maxlength="60"></label><label class="fld">Role<select id="pt">'+titles.map(t=>'<option'+((p&&p.title===t[0])?' selected':'')+'>'+t[0]+'</option>').join("")+'</select></label>'+
    '<label class="fld">Work email (used to address emails to you)<input id="pe" type="email" maxlength="120" value="'+esc(p&&p.email||"")+'" placeholder="name@nationwidemedical.example"></label>'+(ed?'':'<p class="sub">Actuarial Head and CAO roles can approve discounts, so they need Editor access.</p>')+'<div class="msg" id="pm"></div><div class="row"><button class="btn pri" data-a="saveprof">Save profile</button><button class="btn" data-a="closedlg">'+(first?'Later':'Cancel')+'</button></div></div></div>';
@@ -821,7 +837,7 @@ function paint(){
   else{const samp=[...S.rn.values()].some(r=>r.sample);
     h=(samp?'<div class="banner"><b>Sample data.</b> The renewals and officers shown here are examples. Editors can remove them in Team & settings.</div>':'')+
       (!canWrite()&&S.me.write===false?'<div class="banner"><b>Read only.</b> Ask the artifact owner for Contributor access to edit renewals, or Editor access to approve.</div>':'')+
-      ({dash:dashHTML,corp:()=>listHTML("corp"),ind:()=>listHTML("ind"),time:timeHTML,appr:apprHTML,act:activityHTML,team:teamHTML}[S.view]||dashHTML)()}
+      ({dash:dashHTML,corp:()=>listHTML("corp"),ind:()=>listHTML("ind"),time:timeHTML,appr:apprHTML,act:activityHTML,team:teamHTML,audit:auditHTML}[S.view]||dashHTML)()}
   const ae=document.activeElement,keep=ae&&m.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!ae.hasAttribute("data-f");
   if(!(keep&&S.view==="appr"))m.innerHTML=h;
   const fs=$("#fslot");if(fs)fs.innerHTML=filtersHTML();
@@ -861,6 +877,9 @@ document.addEventListener("click",e=>{
     case"renewnext":{const r=S.rn.get(S.open);if(!r||!canWrite())break;S.draft=renewalOf(r);S.open="new";S.pt=(PLANS.find(([k])=>S.draft.plans[k])||["ESS"])[0];drawDrawer(true);toast("Draft for "+fd(S.draft.start)+" created. Current premium is last year's new premium. Enter the renewal premium, then add the rationale.");break}
     case"pg":S.pg=Math.max(0,(S.pg||0)+Number(a.dataset.v));render();window.scrollTo({top:0});break;
     case"tlall":S.tlAll=true;render();break;
+    case"setactive":{const id=a.dataset.id,on=a.dataset.v==="1",o=S.of.get(id);if(!o)break;if(!on&&!confirm("Deactivate "+o.name+"? They will lose access immediately. You can reactivate them at any time."))break;
+      db.doc("officers/"+id).set({...o,active:on}).then(()=>{toast(o.name+(on?" reactivated":" deactivated"));render()}).catch(er=>toast((er&&er.message)||"Could not change access"));break}
+    case"auditrefresh":S.auditAt=0;render();break;
     case"signout":fetch("/auth/signout",{method:"POST"}).finally(()=>location.assign("/login"));break;
     case"emsend":{const m=$("#em-m"),b=a;b.disabled=true;m.textContent="Sending…";
       fetch("/api/send-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({to:$("#em-to").value,subject:$("#em-s").value,text:$("#em-b").value,renewalId:S.em&&S.em.id,kind:S.em&&S.em.kind})})

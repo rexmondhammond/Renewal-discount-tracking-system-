@@ -5,12 +5,12 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type Me = { id: string; name: string; role: "officer" | "head" | "cao"; email: string };
+export type Me = { id: string; name: string; role: "officer" | "head" | "cao" | "admin"; email: string };
 type Doc = Record<string, any>;
 type Row = Record<string, any>;
 
 const POLL_MS = 30000;
-const isEditor = (me: Me) => me.role === "head" || me.role === "cao";
+const isEditor = (me: Me) => me.role === "head" || me.role === "cao" || me.role === "admin";
 
 function rowToDoc(coll: string, row: Row): Doc {
   if (coll === "officers") {
@@ -18,6 +18,7 @@ function rowToDoc(coll: string, row: Row): Doc {
       ...(row.doc || {}),
       name: row.name,
       role: row.role,
+      active: row.active !== false,
       title: row.title ?? row.doc?.title,
       email: row.email ?? row.doc?.email,
       ...(row.is_sample ? { sample: true } : {}),
@@ -30,7 +31,7 @@ const SELECT: Record<string, string> = {
   app_settings: "id,doc",
   renewals: "id,doc",
   decisions: "renewal_id,doc",
-  officers: "id,name,role,title,email,is_sample,doc",
+  officers: "id,name,role,title,email,is_sample,active,doc",
 };
 const KEY: Record<string, string> = { renewals: "id", decisions: "renewal_id", officers: "id", app_settings: "id" };
 
@@ -189,18 +190,22 @@ export function installClaudeShim(sb: SupabaseClient, me: Me) {
   }
 
   async function writeOfficer(id: string, d: Doc) {
-    const { name, title, email, role, sample, ...rest } = d;
+    const { name, title, email, role, sample, active, ...rest } = d;
     const doc = { name, title, email, ...rest };
     if (cache.officers.has(id)) {
       const patch: Row = { name, title: title ?? null, email: email ?? null, doc, updated_at: new Date().toISOString() };
-      if (isEditor(me) && role) patch.role = role; // only a Head or CAO may change roles (the database enforces it too)
+      if (me.role === "admin" && id !== me.id) {
+        // only the system administrator changes roles and activation (the database enforces it too)
+        if (role) patch.role = role;
+        if (typeof active === "boolean") patch.active = active;
+      }
       const { data: rows, error } = await sb.from("officers").update(patch).eq("id", id).select("id");
       fail(error);
       if (!rows?.length) throw Object.assign(new Error("You cannot change this profile."), { code: "denied" });
     } else {
       const { error } = await sb
         .from("officers")
-        .insert({ id, name, role: role || "officer", title: title ?? null, email: email ?? null, doc, is_sample: !!sample });
+        .insert({ id, name, role: role || "officer", title: title ?? null, email: email ?? null, doc, is_sample: !!sample, active: active !== false });
       fail(error);
     }
     cache.officers.set(id, d);

@@ -12,13 +12,14 @@ export default async function Home() {
   const fullName = (user.user_metadata?.full_name as string | undefined) ?? null;
   const { data: officer } = await supabase.rpc("claim_officer", { p_name: fullName });
   if (!officer) redirect("/pending");
+  if (officer.active === false) redirect("/pending?reason=inactive");
 
   return (
     <Desk
       me={{
         id: officer.id as string,
         name: officer.name as string,
-        role: officer.role as "officer" | "head" | "cao",
+        role: officer.role as "officer" | "head" | "cao" | "admin",
         email: user.email ?? "",
       }}
     />

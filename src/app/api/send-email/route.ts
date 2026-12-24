@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  const { data: officer } = await supabase.from("officers").select("id").eq("auth_uid", user.id).maybeSingle();
+  const { data: officer } = await supabase.from("officers").select("id").eq("auth_uid", user.id).eq("active", true).maybeSingle();
   if (!officer) return NextResponse.json({ error: "No access" }, { status: 403 });
 
   const key = process.env.RESEND_API_KEY;

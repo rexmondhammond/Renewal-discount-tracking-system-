@@ -3,22 +3,24 @@
 Corporate renewal discount tracking for actuaries: build a multi-factor rationale per plan (ESS, EXE, PRE, PRP; P to P+5D), route it to the
 Actuarial Head and the Chief Actuarial Officer for approval, and analyse discounts over time. Next.js 15 (App Router) + Supabase Auth + Postgres with row-level security.
 
-## Who sees what
+## Who can do what
 
-| Role | Renewals | Decisions | Team and settings |
-|---|---|---|---|
-| Actuarial Officer | only those they prepared or worked on | read (their renewals) | own profile |
-| Actuarial Head | all | approve up to the configured limit | manage |
-| Chief Actuarial Officer | all | final say | manage |
+| Role | Renewals | Decisions | Users and roles | Settings | Audit log |
+|---|---|---|---|---|---|
+| System Administrator | all (add, edit, delete) | read only | invite, assign roles, activate or deactivate, remove | yes | yes |
+| Chief Actuarial Officer | all | final say | no | yes | yes |
+| Actuarial Head | all | approve up to the configured limit | no | yes | yes |
+| Actuarial Officer | only those they prepared or worked on | read (their renewals) | own profile only | no | no |
 
-This is enforced by Postgres policies in `supabase/migrations`, not by the page.
+The first person to sign in becomes the System Administrator. Deactivated users lose all access immediately. The last active
+administrator cannot be demoted, deactivated or removed. All of this is enforced by Postgres policies and triggers in `supabase/migrations`, not by the page.
 
 ## Setup
 
-1. **Database.** In the Supabase SQL editor, run the base schema already in your project, then `supabase/migrations/20261223000000_hosted_auth_rls.sql`.
+1. **Database.** In the Supabase SQL editor run the files in `supabase/migrations` in order (they are already applied to the project this repo was built against).
 2. **Auth.** Supabase → Authentication → URL configuration: set *Site URL* to your Vercel URL and add `https://YOUR-APP.vercel.app/auth/callback` (and `http://localhost:3000/auth/callback`) to *Redirect URLs*.
    Optionally turn off *Allow new users to sign up* once your team has accounts (access is by invitation either way).
-3. **First login.** The first person to sign in becomes the Chief Actuarial Officer. Do this yourself right after deploying. They then invite everyone else under *Team & settings → Invite an officer*; invited people sign up with that exact email.
+3. **First login.** The first person to sign in becomes the System Administrator. Do this yourself right after deploying. They then invite everyone else under *Team & settings → Invite a user*; invited people sign up with that exact email.
 4. **Env vars** (Vercel → Project → Settings → Environment Variables): copy `.env.example`. `RESEND_API_KEY` and `EMAIL_FROM` are optional and switch on *Send now* in the email composer.
 5. **Run locally:** `npm install && cp .env.example .env.local && npm run dev`.
 
