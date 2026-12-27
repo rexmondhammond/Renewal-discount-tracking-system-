@@ -1,7 +1,8 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = ["/login", "/auth"];
+// /api/inbound-email checks a webhook signature and /api/cron checks a bearer secret themselves.
+const PUBLIC = ["/login", "/auth", "/api/inbound-email", "/api/cron"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

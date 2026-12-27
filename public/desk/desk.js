@@ -40,7 +40,7 @@ const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;ret
 const nlab=(n,w)=>n+" "+w+(n===1?"":"s");
 
 /* ---------- icons ---------- */
-const IC={dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+const IC={inbox:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 3h5L16 13h5"/>',dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
  time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',corp:'<rect x="4" y="3" width="10" height="18" rx="1.5"/><path d="M14 9h6v12h-6M8 7h2M8 11h2M8 15h2"/>',
  ind:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',appr:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
  act:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',team:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.4.6 4 2.2 4 5.2"/>',
@@ -119,7 +119,7 @@ function brandHTML(){
   if(logo)return '<img class="lg" src="/_blob/'+esc(logo)+'" alt="Nationwide Medical Insurance"><img class="logo-mark" src="/_blob/'+esc(logo)+'" alt="" style="object-fit:cover;object-position:left">';
   return '<img class="lg" src="/brand/logo.png" alt="Nationwide Medical Insurance"><img class="logo-mark" src="/brand/mark.png" alt="">';
 }
-const NAV=[["Analyse",[["dash","Overview","dash"],["time","Timeline","time"]]],["Renewals",[["corp","Corporate","corp"]]],["Workflow",[["appr","Approvals","appr"],["act","Activity","act"]]],["Organisation",[["team","Team & settings","team"],["audit","Audit log","act"]]]];
+const NAV=[["Analyse",[["dash","Overview","dash"],["time","Timeline","time"]]],["Renewals",[["corp","Corporate","corp"]]],["Workflow",[["appr","Approvals","appr"],["inbox","Inbox","inbox"],["act","Activity","act"]]],["Organisation",[["team","Team & settings","team"],["audit","Audit log","act"]]]];
 const SV=[["due30","Due in 30 days",{flag:"due30"}],["over","Needs CAO approval",{flag:"over"}],["lrhigh","Loss ratio above target",{flag:"lrhigh"}],["thin","Thin rationale",{flag:"thin"}],["mine","My renewals",{of:"@me"}],["ret","Returned to me",{st:"returned",of:"@me"}],["req","Client requests open",{flag:"req"}]];
 const SVBASE={seg:"corp",plan:"",st:"",of:"",win:"",band:"",lrb:"",rf:"",q:"",flag:""};
 const svF=o=>Object.assign({},SVBASE,o,o.of==="@me"?{of:S.me.id}:{});
@@ -131,7 +131,7 @@ function sideHTML(){
   const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);
   return '<div class="brand">'+brandHTML()+'</div>'+
    '<button class="sbtn find" data-a="pal" aria-label="Search or jump to">'+'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="lbl">Search or jump to</span><kbd>Ctrl K</kbd></button>'+
-   navFor().map(g=>'<div class="ng">'+g[0]+'</div>'+g[1].map(n=>'<button class="nav" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+' title="'+n[1]+'">'+ic(n[2])+'<span class="grow">'+n[1]+'</span>'+(n[0]==="appr"&&pe?'<span class="badge">'+pe+'</span>':'')+'</button>').join("")).join("")
+   navFor().map(g=>'<div class="ng">'+g[0]+'</div>'+g[1].map(n=>'<button class="nav" data-a="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+' title="'+n[1]+'">'+ic(n[2])+'<span class="grow">'+n[1]+'</span>'+(n[0]==="inbox"&&mailUnread()?'<span class="badge">'+mailUnread()+'</span>':'')+(n[0]==="appr"&&pe?'<span class="badge">'+pe+'</span>':'')+'</button>').join("")).join("")
    .replace('<div class="ng">Workflow</div>','<div class="ng vwx">Smart views</div>'+SV.map(v=>{const c=cnt(v[2]);return'<button class="vw vwx" data-a="sv" data-v="'+v[0]+'" data-k="'+v[0]+'" aria-current="'+(S.view==="corp"&&S.sv===v[0])+'"><i class="vd"></i><span class="grow">'+v[1]+'</span><span class="vc'+(c?'':' z')+'">'+c+'</span></button>'}).join("")+'<div class="ng">Workflow</div>')+
    '<div class="sgrow"></div>'+
    (up.length?'<div class="upnx"><div class="ng" style="padding-top:6px">Next renewals</div><div style="display:grid;gap:5px">'+up.map(x=>'<button class="upn" data-open="'+esc(x.r.id)+'"><span class="t"><b>'+esc(x.r.name)+'</b><small>'+fd(x.r.start)+' · '+esc(STAT[x.st])+'</small></span><span class="dch'+(x.days<=30?' soon':'')+'">'+(x.days===0?'today':x.days+' d')+'</span></button>').join("")+'</div></div>':'')+
@@ -463,7 +463,7 @@ function teamHTML(){
   sbCard()+
   '<div class="card"><h3>Branding and data</h3><p class="sub">The Nationwide logo is served from the brand folder of the app. To change it, replace public/brand/logo.png and public/brand/mark.png in the GitHub repo.</p><div class="row" style="margin:12px 0">'+
   (ed&&assetsApi?'<label class="btn">Upload logo<input id="logo" type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden></label>'+(C.logo?'<button class="btn" data-a="nologo">Remove logo</button>':''):'<span class="sub">Logo files live in the repo under public/brand.</span>')+'</div>'+
-  (!hasSample&&isAdmin()&&!S.rn.size?'<h3 style="margin-top:18px">Sample data</h3><p class="sub">Load 16 sample corporate renewals, decisions and officers to explore the desk. Remove them any time.</p><div class="row" style="margin-top:8px"><button class="btn" data-a="loadsample">Load sample data</button></div>':'')+(hasSample&&isAdmin()?'<h3 style="margin-top:18px">Sample data</h3><p class="sub">Renewals and officers marked sample were added so the dashboard has something to show. Remove them before you go live.</p><div class="row" style="margin-top:8px"><button class="btn dng" data-a="rmsample">Remove sample data</button></div>':'')+'</div></div>';
+  (isAdmin()&&[...S.rn.values()].filter(r=>r.sample).length<16?'<h3 style="margin-top:18px">Sample data</h3><p class="sub">Load 16 sample corporate renewals, decisions and officers to explore the desk. Remove them any time.</p><div class="row" style="margin-top:8px"><button class="btn" data-a="loadsample">Load sample data</button></div>':'')+(hasSample&&isAdmin()?'<h3 style="margin-top:18px">Sample data</h3><p class="sub">Renewals and officers marked sample were added so the dashboard has something to show. Remove them before you go live.</p><div class="row" style="margin-top:8px"><button class="btn dng" data-a="rmsample">Remove sample data</button></div>':'')+'</div></div>';
 }
 
 /* ---------- drawer ---------- */
@@ -499,7 +499,7 @@ function drawerHTML(r){
   (isN&&r.prev&&S.rnAll.get(r.prev)?'<div class="card"><h3>Compared with last year</h3><div id="cmp"></div></div>':'')+
   '<div class="card"><h3>Rationale</h3><p class="sub">A discount usually has several causes. Select every factor behind it, back each with evidence, and give each its share of the rate in percentage points. The shares add up to the discount.</p><div class="rchips">'+chips+'</div>'+notes+'<div class="build" id="build"></div>'+'<label class="fld" style="margin-top:12px">Overall comments<textarea id="rt" rows="3" placeholder="How the factors add up to this rate, and what you considered but did not use."'+dis+'>'+esc(r.rt||"")+'</textarea></label></div>'+
   (ed?'<div class="row"><button class="btn" data-a="save">Save draft</button><button class="btn pri" data-a="submit">Submit for approval</button>'+(!isN&&(S.me.canEdit||(r.by===S.me.id&&(st==="draft"||st==="returned")))?'<button class="btn dng" data-a="del">Delete</button>':'')+'<span class="msg" id="fmsg"></span></div>':'')+
-  (!isN?'<div class="card"><h3>Tools</h3><div class="row" style="margin-top:10px">'+(canWrite()?'<button class="btn" data-a="renewnext">Renew for next year</button>':'')+'<button class="btn" data-a="email">Email…</button><button class="btn" data-a="memo">Copy approval memo</button><button class="btn" data-a="print">Print or save as PDF</button></div>'+(r.prev&&S.rnAll.get(r.prev)?'<div id="cmp"></div>':'')+'</div>':'')+
+  (!isN?mailCard(r.id)+'<div class="card"><h3>Tools</h3><div class="row" style="margin-top:10px">'+(canWrite()?'<button class="btn" data-a="renewnext">Renew for next year</button>':'')+'<button class="btn" data-a="email">Email…</button><button class="btn" data-a="memo">Copy approval memo</button><button class="btn" data-a="print">Print or save as PDF</button></div>'+(r.prev&&S.rnAll.get(r.prev)?'<div id="cmp"></div>':'')+'</div>':'')+
   dec+
   (!isN?'<div class="card"><h3>Discussion</h3>'+(canWrite()?'<div class="row" style="margin:10px 0;flex-wrap:nowrap"><input id="nt" placeholder="Add a note for the team" maxlength="600" style="flex:1;min-width:0;background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:8px 10px"><button class="btn sm" data-a="note">Post</button></div>':'')+'<div class="tl">'+(nts.length?nts.map(n=>'<div>'+avatar(n.by,"sm")+'<span><b>'+esc(nameOf(n.by))+'</b> <small>'+ago(n.at)+'</small><br>'+esc(n.text)+'</span></div>').join(""):'<small>No notes yet.</small>')+'</div></div>'+
    '<div class="card"><h3>History</h3><div class="tl" style="margin-top:10px">'+lg.map(l=>'<div>'+avatar(l.by,"sm")+'<span><b>'+esc(l.act)+'</b> · '+esc(nameOf(l.by))+(l.d?'<br><span style="color:var(--ink2)">'+esc(l.d)+'</span>':'')+'<br><small>'+ago(l.at)+'</small></span></div>').join("")+'</div></div>':'')+'</div>';
@@ -781,6 +781,75 @@ async function emLog(){
     $("#layer").innerHTML="";toast("Email recorded in the history")}catch(e){m.textContent="Could not record it. You may have view-only access."}
 }
 
+/* ---------- inbox and email ---------- */
+S.mail=null;S.mailF="all";S.mailSel=null;S.es=null;
+const mailList=()=>S.mail||[];
+const mailUnread=()=>mailList().filter(m=>m.direction==="in"&&!m.read_at).length;
+async function loadMail(force){
+  if(S.mailBusy||!window.__nmi)return;S.mailBusy=true;
+  try{const r=await window.__nmi.sb.from("email_log").select("id,renewal_id,direction,kind,from_addr,to_addr,subject,body,created_at,read_at,sent_by,message_id").order("created_at",{ascending:false}).limit(300);
+    if(r.error)throw r.error;const old=S.mail?mailUnread():null;S.mail=r.data||[];S.mailErr="";
+    if(old!=null&&mailUnread()>old){const m=S.mail.find(x=>x.direction==="in"&&!x.read_at);toast("New email from "+((m&&m.from_addr)||"a client"))}
+    if(force)toast("Inbox up to date")}
+  catch(e){S.mailErr=(e&&e.message)||"Could not load email";if(!S.mail)S.mail=[]}
+  S.mailBusy=false;if(S.view==="inbox"||S.open)render();else{const nb=$$(".nav .badge");bellDraw();render()}
+}
+function emStatus(){fetch("/api/email-status").then(r=>r.ok?r.json():null).then(j=>{if(j){S.es=j;if(S.view==="inbox")render()}}).catch(()=>{})}
+async function markRead(id,read){
+  const m=mailList().find(x=>x.id===id);if(!m||m.direction!=="in")return;if(!!m.read_at===read)return;
+  m.read_at=read?new Date().toISOString():null;render();bellDraw();
+  try{await window.__nmi.sb.from("email_log").update({read_at:m.read_at}).eq("id",id)}catch(e){}
+}
+function mailWho(m){return m.direction==="in"?(m.from_addr||"Unknown sender"):("To "+(m.to_addr||"?"))}
+function mailSnip(m){return esc(String(m.body||"").replace(/\s+/g," ").slice(0,90))}
+function inboxHTML(){
+  const all=mailList(),F=S.mailF,es=S.es,canAll=["admin","head","cao"].includes((window.__nmiUser||{}).role);
+  const cnt={all:all.length,unread:all.filter(m=>m.direction==="in"&&!m.read_at).length,unmatched:all.filter(m=>m.direction==="in"&&!m.renewal_id).length,received:all.filter(m=>m.direction==="in").length,sent:all.filter(m=>m.direction==="out").length};
+  const list=all.filter(m=>F==="all"||(F==="unread"&&m.direction==="in"&&!m.read_at)||(F==="unmatched"&&m.direction==="in"&&!m.renewal_id)||(F==="received"&&m.direction==="in")||(F==="sent"&&m.direction==="out"));
+  const sel=all.find(m=>m.id===S.mailSel)||null;
+  const st=es?'<div class="row" style="margin:0 0 12px"><span class="pill '+(es.send?"ok":"")+'">Sending: '+(es.send?"on":"not set up")+'</span><span class="pill '+(es.receive?"ok":"")+'">Receiving: '+(es.receive?"on":"not set up")+'</span><span class="pill '+(es.reminders?"ok":"")+'">Daily reminders: '+(es.reminders?"on":"not set up")+'</span>'+(es.inbound?'<span class="pill">Replies go to '+esc(es.inbound)+'</span>':'')+'</div>':'';
+  const head='<div class="ttl"><div><h1>Inbox</h1><p>Emails sent from the desk and the replies filed against each renewal.'+(canAll?'':' You see mail on renewals you can open.')+'</p></div><div class="row"><button class="btn" data-a="mailrefresh">Refresh</button><button class="btn pri" data-a="maillogopen">Log a received email</button></div></div>'+st;
+  if(S.mail===null)return head+'<div class="skel"></div>';
+  const tabs='<div class="emt" style="margin-bottom:12px">'+[["all","All"],["unread","Unread"],["received","Received"],["sent","Sent"]].concat(canAll?[["unmatched","Not linked"]]:[]).map(t=>'<button data-a="mailf" data-v="'+t[0]+'" aria-pressed="'+(F===t[0])+'">'+t[1]+' <b>'+(cnt[t[0]]||0)+'</b></button>').join("")+'</div>';
+  const rows=list.length?list.map(m=>'<button class="mrow'+(sel&&sel.id===m.id?" on":"")+(m.direction==="in"&&!m.read_at?" unr":"")+'" data-a="mailsel" data-v="'+m.id+'"><i class="mdot"></i><span><b>'+esc(mailWho(m))+'</b><em>'+esc(m.subject||"(no subject)")+'</em><small>'+mailSnip(m)+'</small></span><time>'+ago(m.created_at)+'</time></button>').join(""):'<div class="card empty" style="margin:0"><h3>No emails here yet</h3><p>'+(es&&es.receive?"Replies from clients and officers will appear here.":"Send an email from a renewal, or log one you received.")+'</p></div>';
+  let pane='<div class="card mpane empty"><h3>Select an email</h3><p>Choose a message on the left to read it, reply or link it to a renewal.</p></div>';
+  if(sel){const r=sel.renewal_id?S.rn.get(sel.renewal_id):null;
+    pane='<div class="card mpane"><h3 style="font-size:18px">'+esc(sel.subject||"(no subject)")+'</h3><p class="sub">'+(sel.direction==="in"?"From ":"Sent by ")+'<b>'+esc(sel.direction==="in"?(sel.from_addr||"unknown"):nameOf(sel.sent_by))+'</b>'+(sel.direction==="out"?" to <b>"+esc(sel.to_addr||"")+"</b>":"")+' · '+esc(String(sel.created_at).slice(0,16).replace("T"," "))+'</p>'+
+     '<div class="row" style="margin:8px 0">'+(sel.renewal_id?'<button class="btn" data-a="mailopenr" data-v="'+esc(sel.renewal_id)+'">Open renewal: '+esc(r?r.name:sel.renewal_id)+'</button>':'<span class="pill">Not linked to a renewal</span>')+'</div>'+
+     '<pre class="mbody">'+esc(sel.body||"")+'</pre><div class="row">'+(sel.direction==="in"?'<button class="btn pri" data-a="mailreply">Reply</button><button class="btn" data-a="mailunread">Mark unread</button>':'<button class="btn" data-a="mailreply">Send a follow-up</button>')+(!sel.renewal_id&&canWrite()?'<button class="btn" data-a="maillink">Link to a renewal</button>':'')+'</div></div>'}
+  return head+(S.mailErr?'<div class="card empty"><h3>Could not load email</h3><p>'+esc(S.mailErr)+'</p></div>':tabs+'<div class="mgrid"><div class="mlist">'+rows+'</div>'+pane+'</div>')
+}
+function mailCard(id){
+  const L=mailList().filter(m=>m.renewal_id===id).slice(0,6);
+  return'<div class="card"><h3>Emails</h3>'+(L.length?'<div class="mini">'+L.map(m=>'<button class="mrow'+(m.direction==="in"&&!m.read_at?" unr":"")+'" data-a="mailgo" data-v="'+m.id+'"><i class="mdot"></i><span><b>'+esc(m.direction==="in"?"Reply from "+(m.from_addr||"?"):"Sent to "+(m.to_addr||"?"))+'</b><small>'+esc(m.subject||"")+'</small></span><time>'+ago(m.created_at)+'</time></button>').join("")+'</div>':'<p class="sub">No emails yet. Use Tools, Email to send one. Replies are filed here.</p>')+'</div>'}
+function replyOpen(m){
+  if(!m)return;const out=m.direction==="out";const to=out?(m.to_addr||""):((m.from_addr||"").replace(/^.*<([^>]+)>.*$/,"$1"));
+  let sj=m.subject||"";if(!out&&!/^re:/i.test(sj))sj="Re: "+sj;
+  S.em={kind:"reply",id:m.renewal_id||"",mid:m.message_id||""};
+  $("#layer").innerHTML='<div class="dlg" role="dialog" aria-modal="true"><div class="card em"><h3 style="font-size:18px">'+(out?"Follow up":"Reply")+'</h3><label class="fld">To<input id="em-to" value="'+esc(to)+'"></label><label class="fld">Subject<input id="em-s" value="'+esc(sj)+'"></label><label class="fld">Message<textarea id="em-b">'+esc("\n\n---\n"+String(m.body||"").split("\n").slice(0,20).map(l=>"> "+l).join("\n"))+'</textarea></label><div class="msg" id="em-m"></div><div class="row"><button class="btn pri" data-a="emsend">Send now</button><button class="btn" data-a="emcopy">Copy email</button><button class="btn" data-a="closedlg">Close</button></div></div></div>';
+  const b=$("#em-b");if(b){b.focus();b.setSelectionRange(0,0)}
+}
+function linkMail(id){
+  const v=prompt("Enter the renewal ID or the company name to link this email to:");if(!v)return;
+  const q=v.trim().toLowerCase(),r=[...S.rn.values()].find(x=>x.id.toLowerCase()===q||(x.ref||"").toLowerCase()===q)||[...S.rn.values()].find(x=>(x.name||"").toLowerCase().includes(q));
+  if(!r){toast("No renewal matches that");return}
+  const m=mailList().find(x=>x.id===id);if(m)m.renewal_id=r.id;render();
+  Promise.resolve(window.__nmi.sb.from("email_log").update({renewal_id:r.id}).eq("id",id)).then(x=>{if(x.error){if(m)m.renewal_id=null;render();toast("Could not link it")}else toast("Linked to "+r.name)})
+}
+function logInOpen(){
+  $("#layer").innerHTML='<div class="dlg" role="dialog" aria-modal="true"><div class="card em"><h3 style="font-size:18px">Log a received email</h3><p class="sub">Use this for mail that reached a normal mailbox. Paste the sender, subject and message.</p><label class="fld">From<input id="li-f" placeholder="hr@company.com"></label><label class="fld">Subject<input id="li-s"></label><label class="fld">Renewal ID or company (optional)<input id="li-r" placeholder="NMI-C-1001"></label><label class="fld">Message<textarea id="li-b"></textarea></label><div class="msg" id="em-m"></div><div class="row"><button class="btn pri" data-a="maillogsave">Save to inbox</button><button class="btn" data-a="closedlg">Close</button></div></div></div>'
+}
+async function logInSave(){
+  const f=$("#li-f").value.trim(),sj=$("#li-s").value.trim(),b=$("#li-b").value,rr=$("#li-r").value.trim().toLowerCase(),m=$("#em-m");
+  if(!f||!sj){m.textContent="Add the sender and subject.";return}
+  const r=rr?([...S.rn.values()].find(x=>x.id.toLowerCase()===rr||(x.ref||"").toLowerCase()===rr)||[...S.rn.values()].find(x=>(x.name||"").toLowerCase().includes(rr))):null;
+  if(rr&&!r){m.textContent="No renewal matches that.";return}
+  if(!r&&!["admin","head","cao"].includes((window.__nmiUser||{}).role)){m.textContent="Choose the renewal this email is about.";return}
+  const x=await window.__nmi.sb.from("email_log").insert({renewal_id:r?r.id:null,direction:"in",kind:"reply",from_addr:f,subject:sj,body:b,sent_by:S.me.id});
+  if(x.error){m.textContent="Could not save it. You may have view-only access.";return}
+  $("#layer").innerHTML="";toast("Saved to the inbox");loadMail()
+}
+
 /* ---------- notifications ---------- */
 function notes(){
   const me=S.me.id,p=prof(),C=cfg(),o=[],rows=allRows("").filter(x=>x.r.kind==="corp");
@@ -790,10 +859,11 @@ function notes(){
     if(p&&p.role==="cao"&&x.st==="escalated"){}
     if(x.st==="draft"&&r.by===me&&Date.now()-(Date.parse(r.updatedAt)||0)>7*864e5)o.push({k:"info",id:r.id,t:"Draft not submitted: "+r.name,s:"Last edited "+ago(r.updatedAt)});
     if(x.days>=0&&x.days<=14&&x.st!=="approved"&&x.st!=="rejected")o.push({k:x.days<=7?"crit":"warn",id:r.id,t:r.name+" renews "+(x.days===0?"today":"in "+x.days+" days"),s:"Status: "+STAT[x.st]})});
+  mailList().filter(m=>m.direction==='in'&&!m.read_at).slice(0,5).forEach(m=>o.push({k:'warn',id:'',inbox:m.id,t:'Reply from '+(m.from_addr||'a client'),s:m.subject||'(no subject)'}));
   const w={crit:0,warn:1,info:2};return o.sort((a,b)=>w[a.k]-w[b.k]).slice(0,14)}
 function bellDraw(){
   const n=notes(),c=$("#bc"),pn=$("#bellp");if(!c)return;c.hidden=!n.length;c.textContent=n.length>9?"9+":n.length;
-  if(S.bell){pn.hidden=false;pn.innerHTML='<h4>Needs your attention</h4><ul>'+(n.length?n.map(i=>'<li><button data-open="'+esc(i.id)+'"><i class="dot '+i.k+'"></i><span><b>'+esc(i.t)+'</b><small>'+esc(i.s)+'</small></span></button></li>').join(""):'<li style="padding:14px;color:var(--ink)">You are all caught up.</li>')+'</ul>'}else pn.hidden=true}
+  if(S.bell){pn.hidden=false;pn.innerHTML='<h4>Needs your attention</h4><ul>'+(n.length?n.map(i=>'<li><button '+(i.inbox?'data-a="mailgo" data-v="'+i.inbox+'"':'data-open="'+esc(i.id)+'"')+'><i class="dot '+i.k+'"></i><span><b>'+esc(i.t)+'</b><small>'+esc(i.s)+'</small></span></button></li>').join(""):'<li style="padding:14px;color:var(--ink)">You are all caught up.</li>')+'</ul>'}else pn.hidden=true}
 document.addEventListener("click",e=>{if(S.bell&&!e.target.closest("#bellp,#bell")){S.bell=false;bellDraw()}else if(S.bell&&e.target.closest("#bellp [data-open]")){S.bell=false;setTimeout(bellDraw,0)}});
 
 /* ---------- help ---------- */
@@ -852,7 +922,7 @@ function paint(){
   else{const samp=[...S.rn.values()].some(r=>r.sample);
     h=(samp?'<div class="banner"><b>Sample data.</b> The renewals and officers shown here are examples. Editors can remove them in Team & settings.</div>':'')+
       (!canWrite()&&S.me.write===false?'<div class="banner"><b>Read only.</b> Ask the artifact owner for Contributor access to edit renewals, or Editor access to approve.</div>':'')+
-      ({dash:dashHTML,corp:()=>listHTML("corp"),ind:()=>listHTML("ind"),time:timeHTML,appr:apprHTML,act:activityHTML,team:teamHTML,audit:auditHTML}[S.view]||dashHTML)()}
+      ({dash:dashHTML,corp:()=>listHTML("corp"),ind:()=>listHTML("ind"),time:timeHTML,appr:apprHTML,act:activityHTML,team:teamHTML,audit:auditHTML,inbox:inboxHTML}[S.view]||dashHTML)()}
   const ae=document.activeElement,keep=ae&&m.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!ae.hasAttribute("data-f");
   if(!(keep&&S.view==="appr"))m.innerHTML=h;
   const fs=$("#fslot");if(fs)fs.innerHTML=filtersHTML();
@@ -899,7 +969,7 @@ document.addEventListener("click",e=>{
     case"print":document.body.classList.add("printing");setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove("printing"),500)},50);break;
     case"signout":fetch("/auth/signout",{method:"POST"}).finally(()=>location.assign("/login"));break;
     case"emsend":{const m=$("#em-m"),b=a;b.disabled=true;m.textContent="Sending…";
-      fetch("/api/send-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({to:$("#em-to").value,subject:$("#em-s").value,text:$("#em-b").value,renewalId:S.em&&S.em.id,kind:S.em&&S.em.kind})})
+      fetch("/api/send-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({to:$("#em-to").value,subject:$("#em-s").value,text:$("#em-b").value,renewalId:S.em&&S.em.id,kind:S.em&&S.em.kind,inReplyTo:S.em&&S.em.mid})})
        .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{b.disabled=false;if(!ok){m.textContent=j.error||"Could not send.";return}
          const r=S.rn.get(S.em.id);if(r)logWrite(r.id,{at:nowISO(),by:S.me.id,act:"Email sent: "+((EMK.find(k=>k[0]===S.em.kind)||[])[1]||"Email"),d:"To "+$("#em-to").value.trim()}).catch(()=>{});
          $("#layer").innerHTML="";toast("Email sent")}).catch(()=>{b.disabled=false;m.textContent="Could not reach the server."});break}
@@ -917,6 +987,16 @@ document.addEventListener("click",e=>{
     case"sboff":db.doc("settings/main").set({...cfg(),sb:{...sbc(),on:false}}).then(()=>{S.cfg={...cfg(),sb:{...sbc(),on:false}};sbDraw();render();toast("Supabase sync is off")}).catch(()=>toast("Only Editors can save settings."));break;
     case"email":emailOpen();break;
     case"emkind":emailOpen(v);break;
+    case"mailgo":S.view="inbox";S.mailSel=Number(v);S.bell=false;render();bellDraw();markRead(S.mailSel,true);break;
+    case"mailsel":S.mailSel=Number(v);render();markRead(S.mailSel,true);break;
+    case"mailf":S.mailF=v;S.mailSel=null;render();break;
+    case"mailrefresh":loadMail(true);toast("Refreshing…");break;
+    case"mailunread":markRead(S.mailSel,false);break;
+    case"mailreply":replyOpen(mailList().find(m=>m.id===S.mailSel));break;
+    case"maillink":linkMail(S.mailSel);break;
+    case"maillogopen":logInOpen();break;
+    case"maillogsave":logInSave();break;
+    case"mailopenr":S.open=v;S.draft=null;drawDrawer(true);break;
     case"emcopy":emCopy();break;
     case"emlog":emLog();break;
     case"bell":S.bell=!S.bell;bellDraw();break;
@@ -970,7 +1050,7 @@ async function boot(){
   db.collection("decisions").onSnapshot(sn=>{S.dc=new Map(sn.docs.map(d=>[d.id,d.data()]));touch("dc")},err);
   db.collection("officers").onSnapshot(sn=>{S.of=new Map(sn.docs.map(d=>[d.id,d.data()]));applyVis();touch("of")},err);
   db.doc("settings/main").onSnapshot(s=>{S.cfg=s.exists?s.data():null;applyVis();touch("cfg")},err);
-  setInterval(render,30000);
+  setInterval(render,30000);loadMail();emStatus();setInterval(()=>{if(!document.hidden)loadMail()},20000);
 }
 window.__nmi=Object.assign(window.__nmi||{},{derive:function(id,r){
   const x=enrich(r,""),m=x.s,ts=v=>{const t=Date.parse(v);return isNaN(t)?new Date().toISOString():new Date(t).toISOString()};

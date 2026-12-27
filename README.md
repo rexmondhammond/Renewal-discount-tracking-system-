@@ -50,3 +50,12 @@ Officers can cite any number of factors, each with evidence and its share of the
 consumption statistics; claim severity, frequency and trend; membership demographics; benefit design; provider network and utilisation;
 client relationship, retention, growth, broker negotiation, market dynamics, competitor analysis, regulatory guidance and other.
 Each renewal can also record the client's discount request (rate asked, who asked, date, reasons) so the granted rate is compared with it.
+
+
+## Email (send, receive, reminders)
+
+1. **Sending** – set `RESEND_API_KEY` and `EMAIL_FROM` (a sender verified in Resend). *Send now* then works in the composer. Subjects are tagged `[RENEWAL-ID]` so replies can be matched.
+2. **Receiving** – in Resend → Emails → Receiving, use your `<id>.resend.app` address (no DNS) or add an MX record for your domain. Set `INBOUND_ADDRESS` to that address (it becomes the Reply-To). Add a webhook for the `email.received` event pointing to `https://YOUR-URL/api/inbound-email`, and put its signing secret in `RESEND_WEBHOOK_SECRET`. Set `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys, the secret key; server only). Replies appear in **Inbox** and on the renewal's Emails card. The Inbox also has *Log a received email* for mail that reaches a normal mailbox.
+3. **Reminders** – set `CRON_SECRET`. `vercel.json` runs `/api/cron/reminders` on weekdays at 07:00 UTC: officers get renewals starting within 14 days, Heads and the CAO get renewals waiting for a decision. Each reminder is sent once per day (`reminder_log`).
+
+Run `supabase/migrations/20261227000000_email_inbox_reminders.sql` (already applied to the hosted project).
