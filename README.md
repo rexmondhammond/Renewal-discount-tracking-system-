@@ -66,3 +66,7 @@ Run `supabase/migrations/20261227000000_email_inbox_reminders.sql` (already appl
 - **Bulk actions** on the Corporate list: tick rows (or the header box for the page), then export, reassign or delete. Reassign and delete are for Heads, the CAO and the administrator. Deletes show an Undo for 9 seconds.
 - **Discount guide** on each renewal: a suggested ceiling per plan from its loss ratio and the target in Team & settings (10% / 6% / 3% / 0%). A rate above it is allowed but flagged, and the "Above discount guide" smart view lists those renewals.
 - **Saved views**: save the current filters under a name; they are kept per person in the browser.
+
+## User guide
+
+`docs/USER_GUIDE.md` has a quick start for each role (officer, head, CAO, administrator) and the full guide. The same text shows inside the desk under **Help & guide** (with search, contacts and a problem-report button) and, before sign-in, at `/help`. The source is `_src/guide_content.py` in the author's working copy; edit `src/lib/guide.json` and `public/desk/desk.js` (the `GUIDE` constant) to change it in the repo.

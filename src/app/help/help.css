@@ -1,0 +1,14 @@
+.hp{min-height:100vh;background:#F3F8F4;color:#0A0F0C;font-family:"Manrope",system-ui,sans-serif;padding:24px 16px 60px}
+.hp-in{max-width:860px;margin:0 auto}
+.hp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.hp-top img{height:54px;width:auto;background:#fff;border-radius:12px;padding:6px 10px;border:1px solid #DCE6DF}
+.hp a.btn{display:inline-block;background:#0A7A3D;color:#fff;text-decoration:none;font-weight:800;border-radius:10px;padding:9px 16px}
+.hp h1{font-size:30px;margin:0 0 6px}
+.hp h2{font-size:20px;margin:26px 0 10px}
+.hp .card{background:#fff;border:1px solid #DCE6DF;border-radius:16px;padding:18px 20px;margin-bottom:14px;box-shadow:0 1px 2px rgba(10,40,25,.06)}
+.hp .card h3{margin:0 0 6px;font-size:17px;color:#075C2E}
+.hp ol{margin:8px 0 0 20px;padding:0;line-height:1.6}.hp li{margin:4px 0}.hp p{line-height:1.6;margin:8px 0}
+.hp details{border-top:1px solid #E9F0EB;padding:10px 0}.hp details:first-child{border-top:0}
+.hp summary{cursor:pointer;font-weight:800;font-size:16px}
+.hp-nav{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.hp-nav a{font-size:13px;font-weight:700;background:#E3F3EA;color:#075C2E;border-radius:99px;padding:5px 12px;text-decoration:none}

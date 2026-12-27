@@ -92,6 +92,7 @@ export default function LoginForm() {
         <button type="button" className="lg-link" onClick={() => setMode("link")}>Forgot your password? Get a sign-in link</button>
       )}
       <p className="lg-foot">Access is by invitation. Nobody can read renewals without being added to the team.</p>
+      <p className="lg-foot">Need help? Read the <a href="/help">user guide</a> or ask your system administrator.</p>
     </form>
   );
 }

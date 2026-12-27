@@ -361,3 +361,17 @@ td input[type=checkbox],th input[type=checkbox]{width:16px;height:16px;accent-co
 .toast{pointer-events:auto}
 .toast .ub{margin-left:8px;border:0;border-radius:8px;padding:3px 10px;background:var(--brand);color:#fff;font-weight:800;cursor:pointer;font:inherit;font-size:13px}
 @media print{.bulk{display:none}}
+
+/* ---------- help and user guide ---------- */
+.ghelp{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
+.ghelp .gq{grid-row:span 3;border-left:4px solid var(--brand)}
+.ghelp ol{margin:10px 0 0 20px;padding:0;line-height:1.6}.ghelp li{margin:5px 0}
+.hcs{display:grid;gap:10px;margin-top:10px}
+.hc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface2)}
+.hc p{margin:6px 0;font-size:13px}
+.gsec{border-top:1px solid var(--line2);padding:10px 0}.gsec:first-child{border-top:0}
+.gsec summary{cursor:pointer;font-weight:800;font-size:15.5px;list-style:revert}
+.gsec ol{margin:8px 0 0 22px;padding:0;line-height:1.6}.gsec p{line-height:1.6;margin:8px 0}
+.gsearch{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);color:var(--ink);font:inherit;min-width:220px}
+.kbd{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0}.kbd dt{font-family:var(--mono);font-weight:700}.kbd dd{margin:0}
+@media (max-width:900px){.ghelp{grid-template-columns:1fr}.ghelp .gq{grid-row:auto}}

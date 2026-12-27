@@ -35,6 +35,7 @@ export default async function Pending({ searchParams }: { searchParams: Promise<
             </p>
           </>
         )}
+        <p>Need help? Read the <a href="/help">user guide</a>.</p>
         <div className="lg-row">
           <a className="lg-btn pri" href="/">Check again</a>
           <form action="/auth/signout" method="post"><button className="lg-btn" type="submit">Sign out</button></form>
