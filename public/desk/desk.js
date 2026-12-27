@@ -98,6 +98,7 @@ function passes(x,f){
   if(f.q){const q=f.q.toLowerCase();if(!((r.name||"").toLowerCase().includes(q)||(r.ref||"").toLowerCase().includes(q)||nameOf(r.by).toLowerCase().includes(q)||nameOf(r.updatedBy).toLowerCase().includes(q)))return false}
   if(f.flag==="lrhigh"&&!(x.s.lr!=null&&x.s.lr>C.lrT&&x.s.disc>0&&x.st!=="approved"))return false;
   if(f.flag==="over"&&!(x.s.top>C.headMax))return false;
+  if(f.flag==="abv"&&!x.s.use.some(u=>{const g=guideMax(u.lr,C.lrT);return g!=null&&u.disc>g}))return false;
   if(f.flag==="req"&&!(r.rq!=null&&x.st!=="approved"&&x.st!=="rejected"))return false;
   if(f.flag==="due30"&&!(x.days>0&&x.days<=30&&x.st!=="approved"))return false;
   if(f.flag==="thin"&&!(x.st!=="approved"&&x.st!=="draft"&&thin(x)))return false;
@@ -120,7 +121,7 @@ function brandHTML(){
   return '<img class="lg" src="/brand/logo.png" alt="Nationwide Medical Insurance"><img class="logo-mark" src="/brand/mark.png" alt="">';
 }
 const NAV=[["Analyse",[["dash","Overview","dash"],["time","Timeline","time"]]],["Renewals",[["corp","Corporate","corp"]]],["Workflow",[["appr","Approvals","appr"],["inbox","Inbox","inbox"],["act","Activity","act"]]],["Organisation",[["team","Team & settings","team"],["audit","Audit log","act"]]]];
-const SV=[["due30","Due in 30 days",{flag:"due30"}],["over","Needs CAO approval",{flag:"over"}],["lrhigh","Loss ratio above target",{flag:"lrhigh"}],["thin","Thin rationale",{flag:"thin"}],["mine","My renewals",{of:"@me"}],["ret","Returned to me",{st:"returned",of:"@me"}],["req","Client requests open",{flag:"req"}]];
+const SV=[["due30","Due in 30 days",{flag:"due30"}],["over","Needs CAO approval",{flag:"over"}],["lrhigh","Loss ratio above target",{flag:"lrhigh"}],["thin","Thin rationale",{flag:"thin"}],["mine","My renewals",{of:"@me"}],["ret","Returned to me",{st:"returned",of:"@me"}],["req","Client requests open",{flag:"req"}],["abv","Above discount guide",{flag:"abv"}]];
 const SVBASE={seg:"corp",plan:"",st:"",of:"",win:"",band:"",lrb:"",rf:"",q:"",flag:""};
 const svF=o=>Object.assign({},SVBASE,o,o.of==="@me"?{of:S.me.id}:{});
 const navFor=()=>NAV.map(g=>[g[0],g[1].filter(n=>n[0]!=="audit"||["admin","head","cao"].includes((window.__nmiUser||{}).role))]);
@@ -324,8 +325,8 @@ function filtersHTML(){
   '<label>Discount<select data-f="band">'+o("","Any rate",f.band)+o("0","No discount",f.band)+o("lt5","Up to 5%",f.band)+o("5","5.5% to 10%",f.band)+o("10","10.5% to 15%",f.band)+o("15","Over 15%",f.band)+'</select></label>'+
   '<label>Loss ratio<select data-f="lrb">'+o("","Any loss ratio",f.lrb)+o("lt60","Under 60%",f.lrb)+o("60","60% to 75%",f.lrb)+o("75","75% to 90%",f.lrb)+o("90","90% and over",f.lrb)+o("na","Not reported",f.lrb)+'</select></label>'+
   '<label>Rationale<select data-f="rf">'+o("","Any factor",f.rf)+REASONS.map(r=>o(r[0],r[1],f.rf)).join("")+'</select></label>'+
-  (f.flag?'<span class="chipf">'+({over:"Above Head authority",due30:"Due in 30 days, unapproved",thin:"Thin rationale",lrhigh:"Discount on loss ratio above target"}[f.flag])+' <button data-a="flag" data-v="" aria-label="Clear">×</button></span>':'')+
-  '<button class="btn sm" data-a="reset">Reset</button></div>';
+  (f.flag?'<span class="chipf">'+({over:"Above Head authority",due30:"Due in 30 days, unapproved",thin:"Thin rationale",lrhigh:"Discount on loss ratio above target",abv:"Discount above the guide"}[f.flag])+' <button data-a="flag" data-v="" aria-label="Clear">×</button></span>':'')+
+  '<button class="btn sm" data-a="reset">Reset</button><button class="btn sm" data-a="svsave">Save view</button>'+svList().map((v,i)=>'<span class="chipf"><button class="link" data-a="svapply" data-v="'+i+'">'+esc(v.n)+'</button> <button data-a="svdel" data-v="'+i+'" aria-label="Delete saved view">×</button></span>').join("")+'</div>';
 }
 function kpiHTML(rows){
   const A=act(rows),cur=sum(A.map(x=>x.s),"cur"),nw=sum(A.map(x=>x.s),"newp"),dv=cur-nw,mem=sum(A.map(x=>x.s),"mem");
@@ -389,10 +390,10 @@ function listHTML(kind){
   const head=isC?'<h1>Corporate renewals</h1><p>Plan by plan, with principal and dependant structure from P to P+5D.</p>':'<h1>Individual renewals</h1><p>Member policies with old premium, discount and new premium.</p>';
   let t;
   if(!rows.length)t='<div class="card empty"><h3>'+(S.rn.size?'Nothing matches these filters':'No renewals yet')+'</h3><p>'+(S.rn.size?'Loosen a filter or clear the search.':'Create the first renewal to start tracking.')+'</p></div>';
-  else t='<div class="tw"><table class="big"><thead><tr>'+th(kind,"name",isC?"Company":"Member")+th(kind,"start","Renewal period")+(isC?'<th>Plans · discount</th>'+th(kind,"mem","Members",1):th(kind,"plan","Plan"))+th(kind,"lr","Loss ratio",1)+(isC?th(kind,"exp","Current premium",1):"")+th(kind,"cur",isC?"Renewal premium":"Old premium",1)+th(kind,"disc","Discount",1)+th(kind,"newp","New premium",1)+th(kind,"st","Status")+th(kind,"of","Officer")+'<th>Starts</th></tr></thead><tbody>'+
-   pageRows(rows,kind).map(x=>{const r=x.r;return'<tr data-open="'+esc(r.id)+'"><td><div class="nm">'+esc(r.name)+'</div><div class="mono">'+esc(r.ref)+'</div></td><td style="white-space:nowrap">'+fd(r.start)+'<br><span style="color:var(--ink3)">to '+fd(endOf(r.start))+'</span></td>'+
+  else t='<div class="tw"><table class="big"><thead><tr>'+(isC?'<th style="width:30px"><input type="checkbox" data-a="bsall" aria-label="Select this page"></th>':"")+th(kind,"name",isC?"Company":"Member")+th(kind,"start","Renewal period")+(isC?'<th>Plans · discount</th>'+th(kind,"mem","Members",1):th(kind,"plan","Plan"))+th(kind,"lr","Loss ratio",1)+(isC?th(kind,"exp","Current premium",1):"")+th(kind,"cur",isC?"Renewal premium":"Old premium",1)+th(kind,"disc","Discount",1)+th(kind,"newp","New premium",1)+th(kind,"st","Status")+th(kind,"of","Officer")+'<th>Starts</th></tr></thead><tbody>'+
+   pageRows(rows,kind).map(x=>{const r=x.r;return'<tr data-open="'+esc(r.id)+'"'+(S.bulk.has(r.id)?' class="sel"':'')+'>'+(isC?'<td><input type="checkbox" data-a="bsel" data-v="'+esc(r.id)+'"'+(S.bulk.has(r.id)?' checked':'')+' aria-label="Select '+esc(r.name)+'"></td>':'')+'<td><div class="nm">'+esc(r.name)+'</div><div class="mono">'+esc(r.ref)+'</div></td><td style="white-space:nowrap">'+fd(r.start)+'<br><span style="color:var(--ink3)">to '+fd(endOf(r.start))+'</span></td>'+
     (isC?'<td>'+x.s.use.map(planChip).join("")+'</td><td class="n">'+x.s.mem.toLocaleString()+'</td>':'<td>'+(x.s.use[0]?planChip(x.s.use[0]):'')+'</td>')+'<td class="n">'+lrCell(x.s.lr)+'</td>'+(isC?'<td class="n">'+(x.s.adj==null?'–':ghs(x.s.exp))+'</td>':'')+'<td class="n">'+ghs(x.s.cur)+(x.s.adj==null?'':'<br><span style="font-size:11px">'+(x.s.adj>=0?'+':'')+x.s.adj.toFixed(1)+'% on current</span>')+'</td><td class="n"><b>'+pc(x.s.disc)+'</b>'+(x.s.top>cfg().headMax?'<br><span class="wr" style="font-size:11px"'+tp('Highest plan rate '+pc(x.s.top)+' is above the Actuarial Head authority of '+cfg().headMax+'%')+'>needs CAO</span>':'')+'</td><td class="n"><b>'+ghs(x.s.newp)+'</b></td><td>'+pill(x.st)+'</td><td>'+ownerCell(r)+'</td><td>'+dueTxt(x.days,x.st)+'</td></tr>'}).join("")+'</tbody></table></div>';
-  return'<div class="ttl"><div>'+head+'</div><div class="row"><button class="btn" data-a="csv" data-v="'+kind+'">Export CSV</button><button class="btn pri" data-a="new" data-v="'+kind+'"'+(canWrite()?'':' disabled')+'>+ New '+(isC?'corporate':'individual')+' renewal</button></div></div><div id="fslot"></div>'+t+pagerHTML(rows.length)+'<p class="sub">'+rows.length+' of '+[...S.rn.values()].filter(r=>r.kind===kind).length+' renewals shown. Click a row to open it.</p>';
+  return'<div class="ttl"><div>'+head+'</div><div class="row"><button class="btn" data-a="csv" data-v="'+kind+'">Export CSV</button><button class="btn pri" data-a="new" data-v="'+kind+'"'+(canWrite()?'':' disabled')+'>+ New '+(isC?'corporate':'individual')+' renewal</button></div></div><div id="fslot"></div>'+(isC?bulkBar():'')+t+pagerHTML(rows.length)+'<p class="sub">'+rows.length+' of '+[...S.rn.values()].filter(r=>r.kind===kind).length+' renewals shown. Click a row to open it.</p>';
 }
 function timeHTML(){
   let rows=view().filter(x=>x.st!=="rejected").sort((a,b)=>a.r.start<b.r.start?-1:a.r.start>b.r.start?1:0);const t=today();
@@ -492,6 +493,7 @@ function drawerHTML(r){
   (d?'<div class="banner"><span><b>'+esc(nameOf(d.by))+'</b> ('+esc(ROLE[d.role]||"")+') '+({approved:"approved this",rejected:"rejected this",returned:"returned this for rework",escalated:"sought CAO advice"}[d.state])+' · '+ago(d.at)+(d.note?'<br>“'+esc(d.note)+'”':'')+'</span></div>':'')+
   (ed?'<div class="card ready" id="ready"></div>':'')+
   '<div class="card"><h3>Policy</h3><div class="fg" style="margin-top:10px"><label class="fld">'+(isC?'Company name':'Member name')+'<input id="nm" value="'+esc(r.name||"")+'"'+dis+'></label><label class="fld">'+(isC?'Company ID':'Membership no.')+'<input id="ref" value="'+esc(r.ref||"")+'"'+(ed&&isN?'':' disabled')+'></label>'+(isC?'<label class="fld">Sector<input id="sec" value="'+esc(r.sector||"")+'"'+dis+'></label>':'')+'<label class="fld">Renewal period starts<input id="st" type="date" value="'+esc(r.start||"")+'"'+dis+'></label><label class="fld">Officer in charge<select id="own"'+dis+'>'+officers.map(([id,o])=>'<option value="'+esc(id)+'"'+((r.by||S.me.id)===id?' selected':'')+'>'+esc(o.name)+' · '+esc(o.title||ROLE[o.role])+'</option>').join("")+(S.me.id&&!S.of.has(S.me.id)?'<option value="'+esc(S.me.id)+'" selected>Me</option>':'')+'</select></label></div><p class="sub" id="per" style="margin-top:8px"></p></div>'+
+  '<div class="card"><h3>Discount guide</h3><p class="sub">A starting point taken from each plan loss ratio. It updates as you type.</p><div id="gd"></div></div>'+
   '<div class="card"><h3>Client discount request</h3><p class="sub">Record when the client asked for a discount, so the final rate can be compared with what they requested.</p><div class="fg" style="margin-top:10px"><label class="fld">Discount requested (%)<input id="rq" type="number" step="0.5" min="0" max="100" value="'+(r.rq==null?"":r.rq)+'"'+dis+'></label><label class="fld">Requested by<input id="rqb" value="'+esc(r.rqb||"")+'" placeholder="e.g. client HR manager, broker"'+dis+'></label><label class="fld">Date received<input id="rqd" type="date" value="'+esc(r.rqd||"")+'"'+dis+'></label></div><label class="fld" style="margin-top:10px">What the client said<textarea id="rqn" rows="2" placeholder="Their reasons, competing quotes, claims history they cite."'+dis+'>'+esc(r.rqn||"")+'</textarea></label><p class="sub" id="rqc" style="margin-top:8px"></p></div>'+
   '<div class="card"><h3>'+(isC?'Plans, members and premium':'Plan and premium')+'</h3><p class="sub">'+(isC?'Each plan has principals and up to five dependants, written P, P+1D to P+5D. Enter the number of principals in each cover type and the renewal premium per household, the annual premium before any discount.':'Renewal premium before discount.')+'</p>'+plan+'</div>'+
   '<div class="card"><h3>Discount</h3><p class="sub">The discount is taken off the renewal premium. What is left is the new premium the client pays for the policy period.</p><div class="price" style="margin-top:12px"><div>'+(isC?'<div class="row" style="align-items:flex-end"><label class="fld" style="width:150px">Same rate for all plans %<input id="allr" type="number" step="0.5" min="0" max="40"'+dis+'></label>'+(dis?'':'<button class="btn sm" data-a="applyall">Apply to all plans</button>')+'</div>':'')+'<div class="row" style="margin-top:12px" id="flags"></div><p class="sub" id="bench" style="margin-top:10px"></p></div>'+
@@ -522,6 +524,7 @@ function readForm(){
 function recalc(){
   const r=curRec();if(!r||!$("#nm"))return;
   const C=cfg(),f=readForm(),tmp={...r,...f},s=sumOf(tmp,"");
+  {const g=$("#gd");if(g)g.innerHTML=guideHTML(s,C)}
   {const q=$("#rqc");if(q)q.innerHTML=f.rq==null?"No request recorded. Leave it blank if the discount was offered without being asked.":"The client asked for <b>"+pc(f.rq)+"</b>. This renewal grants <b>"+pc(s.disc)+"</b> ("+(s.disc>=f.rq?"it meets the request":pc(f.rq-s.disc)+" below the request")+").";}
   if(r.kind==="corp"){
     PLANS.forEach(([k])=>{const pl=f.plans[k]||{cat:{}},c=planCalc(pl),d=num($("#pd-"+k).value);
@@ -608,8 +611,8 @@ async function decide(state,note,id,msgEl){
   const lab={approved:"Approved",rejected:"Rejected",returned:"Returned for rework",escalated:"Escalated to CAO"}[state];
   try{await db.doc("decisions/"+id).set(d);await logWrite(id,{at:t,by:S.me.id,act:lab,d:note.trim()});toast(lab);render();drawDrawer(true)}catch(e){say("Could not save the decision: "+(e&&e.message||"try again"))}
 }
-function csv(kind){
-  const rows=sortRows(view(kind?{seg:kind}:{}),kind||"corp");
+function csv(kind,ids){
+  let rows=sortRows(view(kind?{seg:kind}:{}),kind||"corp");if(ids)rows=allRows("").filter(x=>ids.has(x.r.id));
   const H=["Segment","ID","Name","Renewal start","Renewal end","Plans (discount)","Members","Loss ratio %","Current premium","Renewal premium","Rate change at renewal %","Discount %","Discount value","New premium","Status","Prepared by","Last edited by","Decision by","Decision date","Rationale factors","Comments"];
   const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const out=[H.map(q).join(",")];
   rows.forEach(x=>{const r=x.r;out.push([r.kind==="corp"?"Corporate":"Individual",r.ref,r.name,r.start,endOf(r.start),x.s.use.map(u=>u.k+" "+u.disc+"%"+(u.lr!=null?" (LR "+u.lr+"%)":"")).join("; "),x.s.mem,x.s.lr==null?"":x.s.lr.toFixed(1),x.s.adj==null?"":Math.round(x.s.exp),Math.round(x.s.cur),x.s.adj==null?"":x.s.adj.toFixed(1),x.s.disc.toFixed(2),Math.round(x.s.dv),Math.round(x.s.newp),STAT[x.st],nameOf(r.by),nameOf(r.updatedBy),x.dec?nameOf(x.dec.by):"",x.dec?String(x.dec.at).slice(0,10):"",(r.rf||[]).map(k=>RNAME[k]||k).join("; "),[r.rt].concat((r.rf||[]).map(k=>(RNAME[k]||k)+((r.rc||{})[k]!=null?" ("+r.rc[k]+" pts)":"")+": "+((r.rn||{})[k]||""))).join(" | ")].map(q).join(","))});
@@ -781,6 +784,25 @@ async function emLog(){
     $("#layer").innerHTML="";toast("Email recorded in the history")}catch(e){m.textContent="Could not record it. You may have view-only access."}
 }
 
+/* ---------- bulk actions, guide, saved views, undo ---------- */
+S.bulk=new Set();
+function undoToast(t,fn){let e=$(".toast");if(e)e.remove();e=document.createElement("div");e.className="toast";e.appendChild(document.createTextNode(t+" "));const b=document.createElement("button");b.className="ub";b.type="button";b.textContent="Undo";b.onclick=()=>{e.remove();fn()};e.appendChild(b);document.body.appendChild(e);clearTimeout(toastT);toastT=setTimeout(()=>e.remove(),9000)}
+async function undoDel(list){let n=0;for(const [id,snap,dsn] of list){if(!snap)continue;const doc={...snap};delete doc.id;try{await db.doc("renewals/"+id).set(doc);n++;if(dsn)await db.doc("decisions/"+id).set(dsn).catch(()=>{})}catch(e){}}toast(n?("Restored "+n+(n>1?" renewals":" renewal")):"Could not restore");render()}
+const bulkIds=()=>[...S.bulk].filter(id=>S.rnAll.has(id));
+function bulkBar(){
+  const n=bulkIds().length;if(!n)return'';const mgr=canDecide()||isAdmin();
+  const ofs=[...S.of.entries()].filter(e=>e[1].active!==false).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  return'<div class="bulk"><b>'+n+' selected</b><button class="btn sm" data-a="bcsv">Export selected</button>'+(mgr?'<select id="bo" aria-label="Reassign to">'+ofs.map(e=>'<option value="'+esc(e[0])+'">'+esc(e[1].name)+'</option>').join("")+'</select><button class="btn sm" data-a="bown">Reassign</button><button class="btn sm dng" data-a="bdel">Delete</button>':'')+'<button class="btn sm" data-a="bclear">Clear</button></div>'}
+const guideMax=(lr,T)=>lr==null?null:lr<=T-15?10:lr<=T-5?6:lr<=T?3:0;
+function guideHTML(s,C){
+  const T=C.lrT;if(!s.ps.length)return'<p class="sub">Add plan members and premiums to see the guide.</p>';
+  return'<div class="tw"><table><thead><tr><th>Plan</th><th>Loss ratio</th><th>Guide up to</th><th>Your rate</th><th>Check</th></tr></thead><tbody>'+s.ps.map(u=>{const g=guideMax(u.lr,T),ok=g==null?null:u.disc<=g;
+   return'<tr style="cursor:default"><td><b>'+u.k+'</b></td><td class="n">'+(u.lr==null?'–':u.lr+'%')+'</td><td class="n">'+(g==null?'–':g+'%')+'</td><td class="n">'+pc(u.disc)+'</td><td>'+(g==null?'<span class="pill">Add loss ratio</span>':ok?'<span class="pill ok">Within guide</span>':'<span class="pill wn">Above by '+(u.disc-g).toFixed(1)+' pts</span>')+'</td></tr>'}).join("")+'</tbody></table></div>'+
+   '<p class="sub" style="margin-top:8px">Guide with the loss ratio target at '+T+'%: up to 10% when 15 points or more under target, 6% when 5 to 15 points under, 3% when up to target, none above it. A rate over the guide is allowed but needs a stronger rationale.</p>'}
+const SVK=()=>"nmi-sviews-"+(S.me.id||"x");
+function svList(){try{return JSON.parse(localStorage.getItem(SVK())||"[]")}catch(e){return[]}}
+function svStore(l){try{localStorage.setItem(SVK(),JSON.stringify(l.slice(0,12)))}catch(e){toast("Could not save in this browser")}}
+
 /* ---------- inbox and email ---------- */
 S.mail=null;S.mailF="all";S.mailSel=null;S.es=null;
 const mailList=()=>S.mail||[];
@@ -936,7 +958,7 @@ function paint(){
 document.addEventListener("click",e=>{
   const a=e.target.closest("[data-a]"),o=e.target.closest("[data-open]");
   if(o&&!a){e.preventDefault();S.open=o.getAttribute("data-open");S.draft=null;document.body.classList.remove("nav-open");drawDrawer(true);return}
-  if(o&&a&&a.contains(o)===false&&o.contains(a)){e.preventDefault();S.open=o.getAttribute("data-open");S.draft=null;drawDrawer(true);return}
+  if(o&&a&&a.contains(o)===false&&o.contains(a)&&a.getAttribute("data-a")!=="bsel"){e.preventDefault();S.open=o.getAttribute("data-open");S.draft=null;drawDrawer(true);return}
   if(!a)return;const v=a.getAttribute("data-v"),act_=a.getAttribute("data-a");
   switch(act_){
     case"menu":document.body.classList.toggle("nav-open");$("#scrim").classList.toggle("on",document.body.classList.contains("nav-open"));break;
@@ -950,7 +972,7 @@ document.addEventListener("click",e=>{
     case"new":if(!canWrite())return toast("You need Contributor access to create renewals.");document.body.classList.remove("nav-open");S.open="new";S.draft=v==="corp"?{kind:"corp",ref:"",name:"",sector:"",start:"",plans:{},rf:[],rn:{},rt:"",by:S.me.id}:{kind:"ind",ref:"",name:"",start:"",plan:"ESS",prem:0,disc:null,rf:[],rn:{},rt:"",by:S.me.id};S.pt="ESS";if(v==="corp")draftRestore();drawDrawer(true);break;
     case"close":S.open=null;S.draft=null;document.body.classList.remove("nav-open");$("#scrim").classList.remove("on");drawDrawer(true);break;
     case"save":save(false);break;case"submit":save(true);break;
-    case"del":if(a.dataset.sure){const id=S.open;db.doc("renewals/"+id).delete().then(()=>db.doc("decisions/"+id).delete()).then(()=>{S.open=null;drawDrawer(true);toast("Deleted");render()}).catch(()=>toast("Could not delete"))}else{a.dataset.sure=1;a.textContent="Click again to delete"}break;
+    case"del":if(a.dataset.sure){const id=S.open,snap=S.rnAll.get(id),dsn=S.dc.get(id);db.doc("renewals/"+id).delete().then(()=>db.doc("decisions/"+id).delete()).then(()=>{S.open=null;drawDrawer(true);undoToast("Renewal deleted.",()=>undoDel([[id,snap,dsn]]));render()}).catch(()=>toast("Could not delete"))}else{a.dataset.sure=1;a.textContent="Click again to delete"}break;
     case"dec":decide(v,($("#dnote")||{}).value||"",S.open,$("#dmsg"));break;
     case"qd":{const id=a.getAttribute("data-id");decide(v,($("#n-"+CSS.escape(id))||{}).value||"",id,$("#m-"+CSS.escape(id)));break}
     case"note":{const t=($("#nt").value||"").trim(),r=S.rn.get(S.open);if(!t||!r||!canWrite())break;db.doc("renewals/"+r.id).update({notes:[...(r.notes||[]),{at:nowISO(),by:S.me.id,text:t.slice(0,600)}].slice(-60)}).then(()=>{$("#nt").value=""}).catch(()=>toast("Could not post"));break}
@@ -987,6 +1009,15 @@ document.addEventListener("click",e=>{
     case"sboff":db.doc("settings/main").set({...cfg(),sb:{...sbc(),on:false}}).then(()=>{S.cfg={...cfg(),sb:{...sbc(),on:false}};sbDraw();render();toast("Supabase sync is off")}).catch(()=>toast("Only Editors can save settings."));break;
     case"email":emailOpen();break;
     case"emkind":emailOpen(v);break;
+    case"bsel":{if(a.checked)S.bulk.add(v);else S.bulk.delete(v);render();break}
+    case"bsall":{const ids=pageRows(sortRows(view({seg:"corp"}),"corp"),"corp").map(x=>x.r.id),all=ids.every(i=>S.bulk.has(i));ids.forEach(i=>all?S.bulk.delete(i):S.bulk.add(i));render();break}
+    case"bclear":S.bulk.clear();render();break;
+    case"bcsv":csv("corp",new Set(bulkIds()));break;
+    case"bown":{const o=$("#bo").value,ids=bulkIds();if(!o||!ids.length)break;toast("Reassigning…");(async()=>{let n=0;for(const id of ids){try{await logWrite(id,{at:nowISO(),by:S.me.id,act:"Reassigned",d:"To "+nameOf(o)});await db.doc("renewals/"+id).update({by:o});n++}catch(e){}}S.bulk.clear();toast("Reassigned "+n+" of "+ids.length+" to "+nameOf(o));render()})();break}
+    case"bdel":{if(!a.dataset.sure){a.dataset.sure=1;a.textContent="Click again to delete";break}const ids=bulkIds(),snaps=ids.map(id=>[id,S.rnAll.get(id),S.dc.get(id)]);(async()=>{let n=0;for(const id of ids){try{await db.doc("renewals/"+id).delete();await db.doc("decisions/"+id).delete().catch(()=>{});n++}catch(e){}}S.bulk.clear();render();if(n)undoToast("Deleted "+n+(n>1?" renewals.":" renewal."),()=>undoDel(snaps));else toast("Could not delete")})();break}
+    case"svsave":{const n=(prompt("Name this view:")||"").trim().slice(0,30);if(!n)break;const l=svList().filter(x=>x.n!==n);l.unshift({n,f:{...S.f}});svStore(l);render();toast("View saved");break}
+    case"svapply":{const x=svList()[Number(v)];if(!x)break;S.f={...S.f,...x.f};S.sv="";const q=$("#q");if(q)q.value=S.f.q||"";render();break}
+    case"svdel":{const l=svList();l.splice(Number(v),1);svStore(l);render();break}
     case"mailgo":S.view="inbox";S.mailSel=Number(v);S.bell=false;render();bellDraw();markRead(S.mailSel,true);break;
     case"mailsel":S.mailSel=Number(v);render();markRead(S.mailSel,true);break;
     case"mailf":S.mailF=v;S.mailSel=null;render();break;

@@ -169,7 +169,7 @@ export function installClaudeShim(sb: SupabaseClient, me: Me) {
       const { error } = await sb.from("renewals").insert({ id, ...cols, doc: d });
       fail(error);
     }
-    cache.renewals.set(id, d);
+    cache.renewals.set(id, d); notify("renewals");
   }
 
   async function writeDecision(id: string, d: Doc) {
@@ -186,7 +186,7 @@ export function installClaudeShim(sb: SupabaseClient, me: Me) {
     };
     const { error } = await sb.from("decisions").upsert(row, { onConflict: "renewal_id" });
     fail(error);
-    cache.decisions.set(id, d);
+    cache.decisions.set(id, d); notify("decisions");
   }
 
   async function writeOfficer(id: string, d: Doc) {
@@ -208,7 +208,7 @@ export function installClaudeShim(sb: SupabaseClient, me: Me) {
         .insert({ id, name, role: role || "officer", title: title ?? null, email: email ?? null, doc, is_sample: !!sample, active: active !== false });
       fail(error);
     }
-    cache.officers.set(id, d);
+    cache.officers.set(id, d); notify("officers");
   }
 
   async function writeSettings(d: Doc) {
@@ -251,15 +251,15 @@ export function installClaudeShim(sb: SupabaseClient, me: Me) {
           const { data: gone, error } = await sb.from("renewals").delete().eq("id", id).select("id");
           fail(error);
           if (!gone?.length) throw Object.assign(new Error("You are not allowed to delete this renewal."), { code: "denied" });
-          cache.renewals.delete(id);
+          cache.renewals.delete(id); notify("renewals");
         } else if (coll === "decisions") {
           const { error } = await sb.from("decisions").delete().eq("renewal_id", id);
           fail(error);
-          cache.decisions.delete(id);
+          cache.decisions.delete(id); notify("decisions");
         } else if (coll === "officers") {
           const { error } = await sb.from("officers").delete().eq("id", id);
           fail(error);
-          cache.officers.delete(id);
+          cache.officers.delete(id); notify("officers");
         }
       },
     };

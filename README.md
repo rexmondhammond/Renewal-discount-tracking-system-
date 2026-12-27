@@ -59,3 +59,10 @@ Each renewal can also record the client's discount request (rate asked, who aske
 3. **Reminders** – set `CRON_SECRET`. `vercel.json` runs `/api/cron/reminders` on weekdays at 07:00 UTC: officers get renewals starting within 14 days, Heads and the CAO get renewals waiting for a decision. Each reminder is sent once per day (`reminder_log`).
 
 Run `supabase/migrations/20261227000000_email_inbox_reminders.sql` (already applied to the hosted project).
+
+
+## Desk features added later
+
+- **Bulk actions** on the Corporate list: tick rows (or the header box for the page), then export, reassign or delete. Reassign and delete are for Heads, the CAO and the administrator. Deletes show an Undo for 9 seconds.
+- **Discount guide** on each renewal: a suggested ceiling per plan from its loss ratio and the target in Team & settings (10% / 6% / 3% / 0%). A rate above it is allowed but flagged, and the "Above discount guide" smart view lists those renewals.
+- **Saved views**: save the current filters under a name; they are kept per person in the browser.
