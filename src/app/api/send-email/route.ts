@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { randomBytes } from "crypto";
-import { EMAIL_RE, mailConfig, sendMail, tagSubject } from "@/lib/mail";
+import { EMAIL_RE, canSend, replyAddress, sendMail, tagSubject } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +13,7 @@ export async function POST(request: Request) {
   const { data: officer } = await supabase.from("officers").select("id").eq("auth_uid", user.id).eq("active", true).maybeSingle();
   if (!officer) return NextResponse.json({ error: "No access" }, { status: 403 });
 
-  const cfg = mailConfig();
-  if (!cfg.key || !cfg.from) {
+  if (!canSend()) {
     return NextResponse.json({ error: "Email sending is not set up on this server. Use Copy instead." }, { status: 501 });
   }
 
@@ -44,7 +43,7 @@ export async function POST(request: Request) {
     to,
     subject,
     text,
-    replyTo: cfg.inbound || user.email || undefined,
+    replyTo: replyAddress() || user.email || undefined,
     inReplyTo: body.inReplyTo?.slice(0, 300),
   });
   if (!sent.ok) return NextResponse.json({ error: "The email service refused the message." }, { status: 502 });
@@ -62,6 +61,7 @@ export async function POST(request: Request) {
     ...common,
     direction: "out",
     provider_id: sent.id ?? null,
+    message_id: sent.id && sent.id.startsWith("<") ? sent.id : null,
     read_at: new Date().toISOString(),
   });
 

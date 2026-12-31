@@ -137,7 +137,7 @@ The Client requests open view in the sidebar lists requests that are not yet app
 
 On a renewal, open Tools, then Email. Choose a template for the Head, the CAO, the officer or the client, check the text, and press Send now. If Send now is not available, use Copy email or Open in email app, then Mark as sent so the history is recorded.
 
-Replies are filed on the renewal's Emails card and in the Inbox. Mail that cannot be matched to a renewal appears under Not linked, where the administrator, Heads and the CAO can link it. Use Log a received email for mail that arrived in a normal mailbox.
+If your administrator connected a mailbox, press Check for new mail in the Inbox to look for replies at once. The desk also checks every two minutes while it is open. Replies are filed on the renewal's Emails card and in the Inbox. Mail that cannot be matched to a renewal appears under Not linked, where the administrator, Heads and the CAO can link it. Use Log a received email for mail that arrived in a normal mailbox.
 
 Add your work email to your profile so the To line fills in for others.
 

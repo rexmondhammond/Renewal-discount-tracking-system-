@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mailConfig } from "@/lib/mail";
+import { matchInbound, storeInbound } from "@/lib/inbound";
 
 export const dynamic = "force-dynamic";
 
@@ -59,59 +60,13 @@ export async function POST(request: Request) {
 
   const subject = addr(d.subject).slice(0, 300);
   const inReplyTo = headers["in-reply-to"] ?? "";
-
-  // 1. Match by the [RENEWAL-ID] tag in the subject.
-  let renewalId: string | null = null;
-  let owner: string | null = null;
-  let thread: string | null = null;
-  const tags = [...subject.matchAll(/\[([^\]\s]{2,60})\]/g)].map((m) => m[1]);
-  if (tags.length) {
-    const { data } = await sb.from("renewals").select("id").in("id", tags).limit(1);
-    if (data?.[0]) renewalId = data[0].id;
-  }
-  // 2. A [T-xxxxxx] tag is a message between colleagues: file the reply for whoever sent the original.
-  if (!renewalId && tags.length) {
-    const { data } = await sb.from("email_log").select("renewal_id,sent_by,thread").in("thread", tags).eq("direction", "out").limit(1);
-    if (data?.[0]) {
-      renewalId = data[0].renewal_id ?? null;
-      owner = data[0].sent_by ?? null;
-      thread = data[0].thread ?? null;
-    }
-  }
-  // 3. Otherwise match on the message this one replies to.
-  if (!renewalId && !owner && inReplyTo) {
-    const { data } = await sb.from("email_log").select("renewal_id,sent_by").eq("message_id", inReplyTo).limit(1);
-    if (data?.[0]) {
-      renewalId = data[0].renewal_id ?? null;
-      owner = data[0].sent_by ?? null;
-    }
-  }
-  // 4. Otherwise match the sender to the client contact email saved on a renewal (newest policy period first).
-  const fromRaw = addr(d.from);
-  const bare = (fromRaw.match(/<([^>]+)>/)?.[1] ?? fromRaw).trim().toLowerCase();
-  if (!renewalId && !owner && bare) {
-    const { data } = await sb.from("renewals").select("id").filter("doc->>ce", "eq", bare).order("start_date", { ascending: false }).limit(1);
-    if (data?.[0]) renewalId = data[0].id;
-  }
-
+  const from = addr(d.from);
+  const m = await matchInbound(sb, { subject, from, inReplyTo });
   const to = Array.isArray(d.to) ? (d.to as unknown[]).map(addr).join(", ") : addr(d.to);
-  const { error } = await sb.from("email_log").upsert(
-    {
-      renewal_id: renewalId,
-      direction: "in",
-      kind: "reply",
-      from_addr: addr(d.from).slice(0, 300),
-      to_addr: to.slice(0, 500),
-      cc_addr: Array.isArray(d.cc) ? (d.cc as unknown[]).map(addr).join(", ") : null,
-      subject,
-      body: text.slice(0, 50000),
-      message_id: addr(d.message_id) || null,
-      provider_id: emailId,
-      owner_officer: owner,
-      thread,
-    },
-    { onConflict: "provider_id", ignoreDuplicates: true },
-  );
+  const { error } = await storeInbound(sb, {
+    from_addr: from, to_addr: to, cc_addr: Array.isArray(d.cc) ? (d.cc as unknown[]).map(addr).join(", ") : null,
+    subject, body: text, message_id: addr(d.message_id) || null, provider_id: emailId,
+  }, m);
   if (error) return NextResponse.json({ error: "Could not store" }, { status: 500 });
-  return NextResponse.json({ ok: true, matched: !!renewalId });
+  return NextResponse.json({ ok: true, matched: m.found });
 }

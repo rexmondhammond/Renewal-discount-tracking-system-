@@ -6,8 +6,29 @@ export function mailConfig() {
     from: process.env.EMAIL_FROM || "",
     inbound: process.env.INBOUND_ADDRESS || "",
     secret: process.env.RESEND_WEBHOOK_SECRET || "",
+    smtpUser: process.env.SMTP_USER || "",
+    smtpPass: (process.env.SMTP_PASS || "").replace(/\s+/g, ""),
+    smtpHost: process.env.SMTP_HOST || "smtp.gmail.com",
+    smtpPort: Number(process.env.SMTP_PORT || 465),
+    imapHost: process.env.IMAP_HOST || (process.env.SMTP_HOST ? process.env.SMTP_HOST.replace(/^smtp[-.]?/, "imap.") : "imap.gmail.com"),
+    imapPort: Number(process.env.IMAP_PORT || 993),
   };
 }
+
+/** A personal or company mailbox (Gmail, Outlook, Yahoo...) used through its own mail server. */
+export const useSmtp = () => {
+  const c = mailConfig();
+  return !!(c.smtpUser && c.smtpPass);
+};
+export const canSend = () => {
+  const c = mailConfig();
+  return useSmtp() || !!(c.key && c.from);
+};
+/** The address people reply to: the mailbox itself when using SMTP, otherwise the Resend inbound address. */
+export const replyAddress = () => {
+  const c = mailConfig();
+  return useSmtp() ? c.smtpUser : c.inbound;
+};
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -33,7 +54,34 @@ export type SendArgs = {
   inReplyTo?: string;
 };
 
+async function sendSmtp(a: SendArgs): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const c = mailConfig();
+  const nodemailer = (await import("nodemailer")).default;
+  const transport = nodemailer.createTransport({
+    host: c.smtpHost,
+    port: c.smtpPort,
+    secure: c.smtpPort === 465,
+    auth: { user: c.smtpUser, pass: c.smtpPass },
+  });
+  try {
+    const info = await transport.sendMail({
+      from: c.from || `Nationwide Medical Insurance <${c.smtpUser}>`,
+      to: a.to,
+      subject: a.subject,
+      text: a.text,
+      html: renderHtml(a.text, a.subject),
+      replyTo: a.replyTo,
+      inReplyTo: a.inReplyTo,
+      references: a.inReplyTo,
+    });
+    return { ok: true, id: info.messageId };
+  } catch {
+    return { ok: false, error: "refused" };
+  }
+}
+
 export async function sendMail(a: SendArgs): Promise<{ ok: boolean; id?: string; error?: string }> {
+  if (useSmtp()) return sendSmtp(a);
   const { key, from } = mailConfig();
   if (!key || !from) return { ok: false, error: "not_configured" };
   const headers: Record<string, string> = {};

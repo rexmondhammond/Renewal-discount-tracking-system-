@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { mailConfig, sendMail } from "@/lib/mail";
+import { canSend, sendMail, useSmtp } from "@/lib/mail";
+import { checkMailbox } from "@/lib/imap";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,8 +14,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const sb = createAdminClient();
-  const cfg = mailConfig();
-  if (!sb || !cfg.key || !cfg.from) return NextResponse.json({ error: "Email is not set up" }, { status: 501 });
+  if (!sb || !canSend()) return NextResponse.json({ error: "Email is not set up" }, { status: 501 });
 
   const site = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
   const today = new Date().toISOString().slice(0, 10);
@@ -31,6 +31,7 @@ export async function GET(request: Request) {
     .from("renewals").select("id,company,start_date,status,prepared_by,discount_pct")
     .eq("is_sample", false).in("status", ["submitted", "escalated"]).limit(500);
 
+  if (useSmtp()) await checkMailbox(sb).catch(() => null);
   let sent = 0;
   // De-duplicate per renewal, kind, recipient and day through reminder_log.
   async function fresh(rows: R[], kind: string, to: string) {

@@ -79,3 +79,7 @@ Run `supabase/migrations/20261227000000_email_inbox_reminders.sql` (already appl
 - **Messages between users**: Inbox, *New message*. Colleagues get it by email and in their own Inbox. Reply threads use a `[T-xxxxxx]` tag in the subject.
 - Run `supabase/migrations/20261228000000_messaging_assignment.sql` (already applied to the hosted project).
 - `_src/make_logo.py` rebuilds `public/brand/*` from the logo screenshot.
+
+## Email with a personal mailbox (Gmail and similar)
+
+Set `SMTP_USER` (the address), `SMTP_PASS` (a Gmail App password), `EMAIL_FROM`, `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` in Vercel. No Resend account is needed. Sending uses the mailbox's own mail server. Replies are read back by looking at the mailbox (IMAP) every two minutes while the desk is open, from the **Check for new mail** button, and in the daily reminder run. Only replies that carry a renewal or message tag, answer a message sent from the desk, or come from a saved client contact are stored; all other mail is left untouched. Resend (option 2 in `.env.example`) still works if `SMTP_USER` is empty.

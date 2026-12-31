@@ -2,6 +2,7 @@
 const nextConfig = {
   reactStrictMode: false, // the desk engine boots once into the DOM; double-mount would bind listeners twice
   poweredByHeader: false,
+  serverExternalPackages: ["imapflow", "nodemailer", "mailparser"],
   env: { NEXT_PUBLIC_BUILD: (process.env.VERCEL_GIT_COMMIT_SHA || "dev").slice(0, 8) },
   async headers() {
     return [
