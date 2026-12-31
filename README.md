@@ -71,6 +71,14 @@ Run `supabase/migrations/20261227000000_email_inbox_reminders.sql` (already appl
 
 `docs/USER_GUIDE.md` has a quick start for each role (officer, head, CAO, administrator) and the full guide. The same text shows inside the desk under **Help & guide** (with search, contacts and a problem-report button) and, before sign-in, at `/help`. The source is `_src/guide_content.py` in the author's working copy; edit `src/lib/guide.json` and `public/desk/desk.js` (the `GUIDE` constant) to change it in the repo.
 
+## Premium rules and the renewal report
+
+- **Premium for every cover type.** Each plan carries its own current and renewal premium per household for P, P+1D ... P+5D, not one premium for the company.
+- **Rules, checked live in the drawer and on Submit:** a renewal premium is maintained or increased, never reduced; within a plan the premium rises from P to P+5D; for each cover type it rises from Essential to Executive to Premier to Premier Plus. Offending inputs turn red and Submit is blocked until fixed. The rules are enforced in the app, not by a database trigger.
+- **Renewal report** (Tools, then Renewal report): per plan and cover type, households, members, current, renewal and new premium per household, change %, line totals, plan totals and a company summary. Print or save as PDF, download CSV, or copy as text.
+- **Premium schedule:** tick rows on the Corporate list and press Premium schedule for one CSV with a row per company, plan and cover type.
+- The renewal and new-premium emails to the client and the approval memo list the premium for every cover type.
+
 ## Workflow, assignment and messaging
 
 - **Renewal workflow card** on every renewal: current policy, loss experience evaluated and renewal premium set, renewal premium sent to the client, client discount request, officer assigned, decision, new premium sent to the client.

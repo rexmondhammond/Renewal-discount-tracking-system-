@@ -99,6 +99,12 @@ Renewal premium is the premium decided for the next policy period, from loss rat
 
 New premium is what the client will pay for the next policy period: the renewal premium minus the discount. The drawer also shows the change at renewal and the new premium against the current premium.
 
+Every plan has its own premium for every cover type: P, P+1D, P+2D up to P+5D. Enter the current and renewal premium per household for each one.
+
+Premium rules: a renewal premium is maintained or increased, never reduced. Within a plan the premium rises from P to P+5D, and for each cover type it rises from Essential to Executive to Premier to Premier Plus. The drawer marks any premium that breaks a rule and Submit stays blocked until it is fixed.
+
+On a corporate renewal, open Tools and press Renewal report. It lists the premium for every cover type under each plan, with totals, and you can print it, save it as a PDF, download it as a CSV or copy it as text. On the Corporate list, tick rows and press Premium schedule for one spreadsheet covering many companies.
+
 ### Setting the discount and the reasons
 
 1. Enter a discount rate for each plan. The overall discount is the value of all plan discounts as a percentage of the renewal premium.
