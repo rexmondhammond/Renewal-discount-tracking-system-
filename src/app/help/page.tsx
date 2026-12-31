@@ -5,7 +5,7 @@ export const metadata = { title: "User guide · Nationwide Medical Insurance ren
 
 type Section = { id: string; t: string; p?: string[]; s?: string[] };
 
-const bold = (t: string) => t;
+const bold = (t: string) => t.split(/\*\*(.+?)\*\*/g).map((p, i) => (i % 2 ? <b key={i}>{p}</b> : p));
 
 export default function Help() {
   const roles = Object.entries(guide.roles) as [string, { title: string; intro: string; steps: string[] }][];
@@ -36,8 +36,8 @@ export default function Help() {
           {sections.map((s) => (
             <details key={s.id}>
               <summary>{s.t}</summary>
-              {s.s && <ol>{s.s.map((x, i) => <li key={i}>{x}</li>)}</ol>}
-              {(s.p ?? []).map((x, i) => <p key={i}>{x}</p>)}
+              {s.s && <ol>{s.s.map((x, i) => <li key={i}>{bold(x)}</li>)}</ol>}
+              {(s.p ?? []).map((x, i) => <p key={i}>{bold(x)}</p>)}
             </details>
           ))}
         </div>

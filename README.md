@@ -70,3 +70,12 @@ Run `supabase/migrations/20261227000000_email_inbox_reminders.sql` (already appl
 ## User guide
 
 `docs/USER_GUIDE.md` has a quick start for each role (officer, head, CAO, administrator) and the full guide. The same text shows inside the desk under **Help & guide** (with search, contacts and a problem-report button) and, before sign-in, at `/help`. The source is `_src/guide_content.py` in the author's working copy; edit `src/lib/guide.json` and `public/desk/desk.js` (the `GUIDE` constant) to change it in the repo.
+
+## Workflow, assignment and messaging
+
+- **Renewal workflow card** on every renewal: current policy, loss experience evaluated and renewal premium set, renewal premium sent to the client, client discount request, officer assigned, decision, new premium sent to the client.
+- **Assignment** is for Actuarial Heads and the CAO (renewal drawer, or bulk from the Corporate list). The officer is emailed and notified in the bell. The *Awaiting an officer* smart view lists unassigned renewals.
+- **Client contact** (name and email) is saved on the renewal. Mail from that address is filed on the renewal automatically; *Record as discount request* in the Inbox turns an email into a recorded request.
+- **Messages between users**: Inbox, *New message*. Colleagues get it by email and in their own Inbox. Reply threads use a `[T-xxxxxx]` tag in the subject.
+- Run `supabase/migrations/20261228000000_messaging_assignment.sql` (already applied to the hosted project).
+- `_src/make_logo.py` rebuilds `public/brand/*` from the logo screenshot.

@@ -1,6 +1,6 @@
 # Renewal discount desk: user guide
 
-Nationwide Medical Insurance. The same guide is inside the desk under **Help & guide**, and at `/help` before you sign in.
+Nationwide Medical Insurance. The same guide is inside the desk under Help & guide, and at `/help` before you sign in.
 
 ## Quick start by role
 
@@ -14,7 +14,7 @@ You prepare renewals and build the case for each discount. You see and edit the 
 4. Set the discount rate for each plan. The discount is taken off the renewal premium to give the new premium the client pays.
 5. Tick every reason behind the discount, such as loss ratio, morbidity or competitor analysis. For each one, write the evidence and give its share of the discount in percentage points. The shares must add up to the discount.
 6. Check the Ready to submit list at the top. When every point is ticked, submit the renewal for approval.
-7. Watch the bell and your Inbox. If your Head returns the renewal, read the note, fix it and submit again.
+7. When the Actuarial Head or the CAO assigns a discount request to you, you get an email and a bell notice. Watch the bell and your Inbox. If your Head returns the renewal, read the note, fix it and submit again.
 
 ### Actuarial Head
 
@@ -25,7 +25,8 @@ You review discounts from your officers and approve them up to your authority li
 3. Choose Approve, Return for rework (add a note so the officer knows what to fix), Reject, or Send to the CAO.
 4. A renewal whose highest plan rate is above your limit must go to the Chief Actuarial Officer. It is marked Needs CAO.
 5. Use Overview and the smart views to see what is due in 30 days and what is above the discount guide.
-6. You can reassign or delete renewals in bulk from the Corporate list, and Undo brings a delete back for a few seconds.
+6. Assign an Actuarial Officer to each discount request: open the renewal and use Assign in the Renewal workflow card. The Awaiting an officer view lists renewals with no officer yet.
+7. You can assign or delete renewals in bulk from the Corporate list, and Undo brings a delete back for a few seconds.
 
 ### Chief Actuarial Officer
 
@@ -35,7 +36,7 @@ Your decision is final. Renewals above the Head's limit arrive with you, and Hea
 2. Read the rationale, the evidence behind each factor and the client request, if there is one.
 3. Approve, return or reject, and always add a note. Officers and Heads see your note on the renewal.
 4. Use Overview to compare discounts with loss ratios across the portfolio, and the Audit log to see who changed what.
-5. You see every renewal and can reassign work from the Corporate list.
+5. You see every renewal. You can assign an Actuarial Officer to a discount request from the Renewal workflow card, or from the Corporate list for several at once.
 
 ### System Administrator
 
@@ -58,6 +59,27 @@ Open the address your administrator gave you. Choose Create account the first ti
 If you see a page saying you have not been added to the team, the administrator has to invite your email first. If it says your account is inactive, the administrator has to reactivate it.
 
 The sidebar has Overview, Timeline, Corporate, Approvals, Inbox, Activity, Team & settings, Audit log and this guide. Smart views under it open the Corporate list already filtered.
+
+### How a renewal flows
+
+1. Current policy. A policy lasts one year. While it is active, the premium the client pays is the current premium.
+2. Evaluation. When the policy reaches its expiry date, the loss experience of the corporate group is evaluated and a renewal premium is set for each plan for the next policy period.
+3. Renewal premium sent. The renewal premium is sent to the corporate group. Use Tools, Email, Renewal premium to client.
+4. Discount request. The group asks for a discount at a particular rate. Record the rate, who asked and their reasons in the Client discount request card, or press Record as discount request on the client's email in the Inbox.
+5. Assignment. The Actuarial Head or the Chief Actuarial Officer assigns an Actuarial Officer to work on the request. The officer is emailed and sees it in the bell.
+6. Decision. The officer sets the discount and its reasons and submits it. The Head or the CAO approves, returns or rejects it. An approved discount is applied on the renewal premium.
+7. New premium sent. The new premium, which is the renewal premium minus the discount, is sent to the client for the new policy period. Use Tools, Email, New premium to client.
+
+Every renewal shows this as the Renewal workflow card, so you can see which step it is on.
+
+### Assigning an officer (Heads and the CAO)
+
+1. Open the renewal and find the Renewal workflow card.
+2. At Officer assigned, choose an Actuarial Officer and press Assign (or Reassign).
+3. The officer is emailed, gets a bell notice, and can now open and edit the renewal. The Activity page records who assigned whom.
+4. To assign several renewals at once, tick them on the Corporate list and use Assign in the bar that appears.
+
+The Awaiting an officer view in the sidebar lists renewals that have no Actuarial Officer yet. Only Actuarial Heads and the CAO can assign work. The administrator manages users but does not assign work.
 
 ### Creating a renewal
 
@@ -118,6 +140,10 @@ On a renewal, open Tools, then Email. Choose a template for the Head, the CAO, t
 Replies are filed on the renewal's Emails card and in the Inbox. Mail that cannot be matched to a renewal appears under Not linked, where the administrator, Heads and the CAO can link it. Use Log a received email for mail that arrived in a normal mailbox.
 
 Add your work email to your profile so the To line fills in for others.
+
+To write to a colleague or a client contact about anything, press New message in the Inbox (or choose New message in the search box). Pick recipients from the list, add any other addresses, and optionally name the renewal it is about. Colleagues who use the desk get it in their Inbox as well as by email, and their replies come back to your Inbox.
+
+Save the client's contact name and email on the renewal. Their emails to you are then filed on that renewal automatically, even when they start a new message.
 
 ### Finding things
 
@@ -181,4 +207,4 @@ I forgot my password. On the sign-in page choose the Email link tab and ask for 
 
 ## Getting more help
 
-Ask the system administrator for sign-in, access and role problems, and your Actuarial Head for questions about approvals. In the desk, **Help & guide** has a *Report a problem by email* button that fills in your name, role, page and browser.
+Ask the system administrator for sign-in, access and role problems, and your Actuarial Head for questions about approvals. In the desk, Help & guide has a *Report a problem by email* button that fills in your name, role, page and browser.

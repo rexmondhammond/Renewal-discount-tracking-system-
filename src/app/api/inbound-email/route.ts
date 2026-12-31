@@ -62,15 +62,36 @@ export async function POST(request: Request) {
 
   // 1. Match by the [RENEWAL-ID] tag in the subject.
   let renewalId: string | null = null;
+  let owner: string | null = null;
+  let thread: string | null = null;
   const tags = [...subject.matchAll(/\[([^\]\s]{2,60})\]/g)].map((m) => m[1]);
   if (tags.length) {
     const { data } = await sb.from("renewals").select("id").in("id", tags).limit(1);
     if (data?.[0]) renewalId = data[0].id;
   }
-  // 2. Otherwise match on the message this one replies to.
-  if (!renewalId && inReplyTo) {
-    const { data } = await sb.from("email_log").select("renewal_id").eq("message_id", inReplyTo).not("renewal_id", "is", null).limit(1);
-    if (data?.[0]) renewalId = data[0].renewal_id;
+  // 2. A [T-xxxxxx] tag is a message between colleagues: file the reply for whoever sent the original.
+  if (!renewalId && tags.length) {
+    const { data } = await sb.from("email_log").select("renewal_id,sent_by,thread").in("thread", tags).eq("direction", "out").limit(1);
+    if (data?.[0]) {
+      renewalId = data[0].renewal_id ?? null;
+      owner = data[0].sent_by ?? null;
+      thread = data[0].thread ?? null;
+    }
+  }
+  // 3. Otherwise match on the message this one replies to.
+  if (!renewalId && !owner && inReplyTo) {
+    const { data } = await sb.from("email_log").select("renewal_id,sent_by").eq("message_id", inReplyTo).limit(1);
+    if (data?.[0]) {
+      renewalId = data[0].renewal_id ?? null;
+      owner = data[0].sent_by ?? null;
+    }
+  }
+  // 4. Otherwise match the sender to the client contact email saved on a renewal (newest policy period first).
+  const fromRaw = addr(d.from);
+  const bare = (fromRaw.match(/<([^>]+)>/)?.[1] ?? fromRaw).trim().toLowerCase();
+  if (!renewalId && !owner && bare) {
+    const { data } = await sb.from("renewals").select("id").filter("doc->>ce", "eq", bare).order("start_date", { ascending: false }).limit(1);
+    if (data?.[0]) renewalId = data[0].id;
   }
 
   const to = Array.isArray(d.to) ? (d.to as unknown[]).map(addr).join(", ") : addr(d.to);
@@ -86,6 +107,8 @@ export async function POST(request: Request) {
       body: text.slice(0, 50000),
       message_id: addr(d.message_id) || null,
       provider_id: emailId,
+      owner_officer: owner,
+      thread,
     },
     { onConflict: "provider_id", ignoreDuplicates: true },
   );

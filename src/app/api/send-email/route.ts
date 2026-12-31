@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { randomBytes } from "crypto";
 import { EMAIL_RE, mailConfig, sendMail, tagSubject } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,11 @@ export async function POST(request: Request) {
     const { data: r } = await supabase.from("renewals").select("id").eq("id", body.renewalId).maybeSingle();
     if (r) renewalId = r.id;
   }
-  const subject = tagSubject(body.subject.slice(0, 200), renewalId);
+  // A message about no renewal gets a thread tag so replies can be matched back to the sender.
+  const thread = renewalId ? null : `T-${randomBytes(3).toString("hex")}`;
+  const subject = thread
+    ? `${body.subject.slice(0, 200)} [${thread}]`
+    : tagSubject(body.subject.slice(0, 200), renewalId);
 
   const sent = await sendMail({
     to,
@@ -44,16 +49,30 @@ export async function POST(request: Request) {
   });
   if (!sent.ok) return NextResponse.json({ error: "The email service refused the message." }, { status: 502 });
 
-  await supabase.from("email_log").insert({
+  const common = {
     renewal_id: renewalId ?? null,
-    kind: body.kind ?? null,
-    direction: "out",
+    kind: body.kind ?? "message",
     to_addr: to.join(", "),
     subject,
     body: text,
     sent_by: officer.id,
+    thread,
+  };
+  await supabase.from("email_log").insert({
+    ...common,
+    direction: "out",
     provider_id: sent.id ?? null,
     read_at: new Date().toISOString(),
   });
-  return NextResponse.json({ ok: true });
+
+  // Colleagues who use the desk also get the message in their own Inbox.
+  const { data: team } = await supabase.from("officers").select("id,email,active").eq("active", true).not("email", "is", null);
+  const lower = new Set(to.map((a) => a.toLowerCase()));
+  const inside = (team ?? []).filter((o) => o.id !== officer.id && o.email && lower.has(String(o.email).toLowerCase()));
+  if (inside.length) {
+    await supabase.from("email_log").insert(
+      inside.map((o) => ({ ...common, direction: "in", from_addr: user.email, owner_officer: o.id, read_at: null })),
+    );
+  }
+  return NextResponse.json({ ok: true, delivered_in_app: inside.length });
 }
