@@ -79,6 +79,13 @@ Run `supabase/migrations/20261227000000_email_inbox_reminders.sql` (already appl
 - **Premium schedule:** tick rows on the Corporate list and press Premium schedule for one CSV with a row per company, plan and cover type.
 - The renewal and new-premium emails to the client and the approval memo list the premium for every cover type.
 
+## Analytics and pipeline
+
+- **Pipeline board:** corporate renewals as cards by stage, soonest first, with stage totals and a 14-day warning.
+- **Premium waterfall:** current premium, rate increase, renewal premium, discounts and new premium for the book in view.
+- **Sector and plan heatmap:** premium-weighted discount rate by sector and plan.
+- **Peer benchmark:** on each renewal, how its discount and rate change compare with similar renewals.
+
 ## Workflow, assignment and messaging
 
 - **Renewal workflow card** on every renewal: current policy, loss experience evaluated and renewal premium set, renewal premium sent to the client, client discount request, officer assigned, decision, new premium sent to the client.

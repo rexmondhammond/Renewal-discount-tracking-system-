@@ -175,6 +175,12 @@ Overview shows KPIs, charts and insight cards for the discounts awarded, with fi
 
 The charts include discount by factor, loss ratio by plan, and discount against loss ratio. The insight cards point out things to look at, such as discounts on loss ratios above target.
 
+From current premium to new premium is a waterfall for the premium book: the current premium, the rate increase at renewal, the renewal premium, the discounts given, and the new premium. Discount by sector and plan is a heatmap of the premium-weighted discount rate, so you can see where discounts are concentrated.
+
+Pipeline (under Renewals) shows every corporate renewal as a card in a column for its stage: Draft, With Actuarial Head, With CAO, Returned, Approved and Rejected. Cards are sorted by start date, amber cards start within 14 days, and the filters above the board apply. Click a card to open the renewal.
+
+On every renewal, the Peer benchmark card compares the discount with the average and range for other renewals in the same sector, or the whole portfolio when the sector has fewer than three others, and compares the renewal premium change with theirs. It updates as you type.
+
 ### Team, roles and settings
 
 Team & settings lists the people by role: System Administrator, Chief Actuarial Officer, Actuarial Head and Actuarial Officer. The administrator invites people, changes roles, deactivates or removes them. A deactivated person loses access at once, and their name stays on past work.
