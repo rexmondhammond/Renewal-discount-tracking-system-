@@ -160,8 +160,8 @@ textarea{width:100%;resize:vertical;min-height:62px}
 .ptab{border:1px solid var(--line);background:var(--surface2);border-radius:11px;padding:7px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;min-width:112px;font-weight:700}
 .ptab small{font-size:11px;color:var(--ink3);font-weight:600}.ptab[aria-selected="true"]{border-color:var(--brand);background:var(--soft)}
 .ptab i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
-.pt table{min-width:640px}.pt td,.pt th{padding:7px 8px}.pt tbody tr{cursor:default}.pt tbody tr:hover{background:none}
-.pt input{width:100%;min-width:76px;max-width:124px;margin-left:auto;display:block;text-align:right;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-weight:600}
+.pt table{min-width:700px}.pt td:first-child span{display:block;font-size:11px}.pt td:first-child{width:118px}.pt td,.pt th{padding:7px 4px}.pt th{font-size:10.5px}.pt tbody tr{cursor:default}.pt tbody tr:hover{background:none}
+.pt input{width:100%;min-width:58px;max-width:84px;margin-left:auto;display:block;text-align:right;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-weight:600}
 .pt tfoot td{font-weight:800;border-top:1px solid var(--line);border-bottom:0}
 .price{display:grid;gap:16px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
 @media(max-width:700px){.price{grid-template-columns:1fr}}

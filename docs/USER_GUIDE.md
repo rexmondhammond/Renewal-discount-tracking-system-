@@ -105,6 +105,8 @@ Premium rules: a renewal premium is maintained or increased, never reduced. With
 
 On a corporate renewal, open Tools and press Renewal report. It lists the premium for every cover type under each plan, with totals, and you can print it, save it as a PDF, download it as a CSV or copy it as text. On the Corporate list, tick rows and press Premium schedule for one spreadsheet covering many companies.
 
+Loss ratio is entered for the plan and for every cover type from P to P+5D. The table shows each cover type's share of households and how far its loss ratio sits from the plan's, because experience and the reasons for a discount change with family size. Small memberships move a lot with one large claim, so read them with care. Plan loss ratio from cover types sets the plan figure from the cover types, weighted by premium. The Overview has a heatmap of loss ratio by plan and cover type, and the renewal report and approval memo show the figures. They are left out of the emails to the client.
+
 ### Setting the discount and the reasons
 
 1. Enter a discount rate for each plan. The overall discount is the value of all plan discounts as a percentage of the renewal premium.

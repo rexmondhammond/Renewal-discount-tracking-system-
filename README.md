@@ -79,6 +79,10 @@ Run `supabase/migrations/20261227000000_email_inbox_reminders.sql` (already appl
 - **Premium schedule:** tick rows on the Corporate list and press Premium schedule for one CSV with a row per company, plan and cover type.
 - The renewal and new-premium emails to the client and the approval memo list the premium for every cover type.
 
+## Loss ratio by cover type
+
+Each plan has a loss ratio for P, P+1D ... P+5D as well as the plan loss ratio, stored on the renewal. The editor shows each cover type's share of households and its distance from the plan figure, and can set the plan loss ratio from the cover types (weighted by premium). Overview has a plan-by-cover-type heatmap. The renewal report, premium schedule CSV and internal approval memo include the figures; client emails do not.
+
 ## Analytics and pipeline
 
 - **Pipeline board:** corporate renewals as cards by stage, soonest first, with stage totals and a 14-day warning.
